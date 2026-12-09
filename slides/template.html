@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }}</title>
+<meta name="claude:search" content="FORCE 2020 北海測井資料的井測對比互動教學簡報，共 18 頁。依石油地質的工作流程講解井分區與選井、品質控制、GR 正規化、標誌層與拉平標準層、構造與地層剖面、DTW 自動對比與誤差檢核；圖表可用游標看數值、拖曳放大。像一份線上投影片：方向鍵翻頁，目錄可直接跳頁。">
+<style>{{ css|safe }}</style>
+</head>
+<body>
+{#-
+  投影片內容。每個 <section class="slide"> 是一頁：
+    data-title   目錄上顯示的名稱
+    .chart[data-fig="…"]   放 Plotly 圖（圖由 build_slides.py 產生）
+    [data-target]          切換圖的按鈕／選單；.step 是按一下才出現的內容
+  數字都從 build_slides.py 的計算結果帶進來（S.xxx），不要手打。
+-#}
+{% macro foot(step) %}<div class="foot"><span>{{ step }}</span><span class="pageno"></span></div>{% endmacro %}
+{% set steps = [
+  {'no': '①', 'title': '選井與 QC', 'desc': '依井位分區，在區內挑距離近、共有地層多的井；清掉不可信的資料，GR 正規化', 'mod': 's01–s04', 'goto': 's-areas'},
+  {'no': '②', 'title': '單井解釋與標誌層', 'desc': 'Vsh、沉積韻律；找出每口井都認得的標誌層', 'mod': 's05–s06', 'goto': 's-interp'},
+  {'no': '③', 'title': '對比剖面', 'desc': '構造剖面看現今構造，拉平看沉積時的厚度', 'mod': 's07', 'goto': 's-section'},
+  {'no': '④', 'title': 'DTW 細部對比', 'desc': '從標準井向兩側，自動傳遞其餘頂界', 'mod': 's08', 'goto': 's-dtw'},
+  {'no': '⑤', 'title': '品質檢核', 'desc': '誤差、厚度突變、閉合檢查', 'mod': 's09', 'goto': 's-mistie'},
+  {'no': '⑥', 'title': '成果輸出', 'desc': '分層表、剖面，回到儀表板', 'mod': 's10', 'goto': 's-output'},
+] %}
+<div id="stage">
+
+<!-- ============================================================ 封面 -->
+<section class="slide dark cover" id="s-cover" data-title="封面">
+  <p class="eyebrow">FORCE 2020 · 挪威北海測井資料 · 互動教學簡報</p>
+  <h1>井測對比</h1>
+  <p class="h1-sub">從測井曲線建立地層框架</p>
+  <p class="lead">依石油地質專家的工作流程，用 train.csv 的真實資料完整做一次。</p>
+  <div class="stats">
+    <div class="stat"><b>{{ S.n_wells }}</b><span>口井</span></div>
+    <div class="stat"><b>{{ S.n_rows }}</b><span>筆測井資料</span></div>
+    <div class="stat"><b>{{ S.n_sec }} 口</b><span>井排成 {{ S.sec_km }} km 剖面</span></div>
+    <div class="stat"><b>{{ S.mean_err }} m</b><span>DTW 自動對比平均誤差</span></div>
+  </div>
+  <p class="hint">← → 或空白鍵翻頁　·　O 目錄　·　F 全螢幕　·　圖表可游標看數值、拖曳放大、雙擊還原</p>
+</section>
+
+<!-- ============================================================ 導論 -->
+<section class="slide" id="s-intro" data-title="什麼是井測對比">
+  <p class="eyebrow">導論</p>
+  <h2>井測對比：把各井的同一個地層連起來</h2>
+  <p class="statement">一口井只是一個點；對比把點連成面，構造與沉積的變化才看得見。</p>
+  <div class="cards three">
+    <div class="card"><h3>依據</h3><p>測井曲線的形狀：GR 的階變與尖峰、沉積韻律，以及區域上都認得出來的標誌層。</p></div>
+    <div class="card"><h3>做法</h3><p>先定框架標誌層與拉平標準層，比較厚度變化，再做細部對比（人工或 DTW 自動）。</p></div>
+    <div class="card"><h3>產出</h3><p>分層表（well tops）、對比剖面、厚度異常清單：地質模型與儲層評估的基礎。</p></div>
+  </div>
+  {{ foot('導論') }}
+</section>
+
+<!-- ============================================================ 流程 -->
+<section class="slide" id="s-flow" data-title="流程總覽">
+  <p class="eyebrow">流程</p>
+  <h2>六個步驟，對應儀表板「井測對比」的六個子頁</h2>
+  <div class="flow">
+    {% for st in steps %}
+    <button class="flow-step" data-goto="{{ st.goto }}">
+      <span class="flow-no">{{ st.no }}</span>
+      <span class="flow-title">{{ st.title }}</span>
+      <span class="flow-desc">{{ st.desc }}</span>
+      <span class="flow-mod">wellcorr {{ st.mod }}</span>
+    </button>
+    {% endfor %}
+  </div>
+  <p class="note">點任一步驟，直接跳到那一頁。</p>
+  {{ foot('流程') }}
+</section>
+
+<!-- ============================================================ 資料 -->
+<section class="slide" id="s-data" data-title="資料：train.csv">
+  <p class="eyebrow">資料</p>
+  <h2>資料：FORCE 2020 train.csv</h2>
+  <div class="row mid">
+    <div class="col w-600">
+      <div class="bignums">
+        <div><b>{{ S.n_wells }}</b><span>口井</span></div>
+        <div><b>{{ S.n_rows }}</b><span>筆（每 {{ S.step }} m）</span></div>
+        <div><b>{{ S.n_groups }}</b><span>個地層群（GROUP）</span></div>
+      </div>
+      <p class="body">GROUP 是挪威官方（NPD）公布的地層分層。這裡把它當作「參考答案」，用來檢驗自動對比的結果。</p>
+    </div>
+    <div class="col grow">
+      <table class="tbl">
+        <tr><th>欄位</th><th>內容</th><th>在對比中的用途</th></tr>
+        <tr><td>GR</td><td>自然伽馬（API）</td><td>泥質含量；對比的主角</td></tr>
+        <tr><td>CALI、BS</td><td>井徑、鑽頭尺寸（in）</td><td>判斷井壁崩落</td></tr>
+        <tr><td>RHOB、NPHI、DRHO</td><td>密度、中子、密度校正量</td><td>品質控制</td></tr>
+        <tr><td>DEPTH_MD、Z_LOC</td><td>量測深度、海平面下深度</td><td>換算 TVDSS</td></tr>
+        <tr><td>X_LOC、Y_LOC</td><td>井位座標（m）</td><td>分區、選井、排剖面</td></tr>
+        <tr><td>GROUP</td><td>NPD 地層群分層</td><td>參考答案、驗證</td></tr>
+      </table>
+    </div>
+  </div>
+  {{ foot('資料') }}
+</section>
+
+<!-- ============================================================ ① 分區 -->
+<section class="slide" id="s-areas" data-title="① 井分區">
+  <p class="eyebrow">① 選井與 QC</p>
+  <h2>分區：先依井位把 {{ S.n_wells }} 口井分成 {{ S.n_areas }} 區</h2>
+  <div class="row">
+    <div class="col grow">
+      <div class="chart grow" data-fig="areas"></div>
+      <p class="note">用井的 UTM 座標做 Ward 階層群聚，區號由南往北；象限＝井名「/」前的數字。紅線＝對比剖面。</p>
+    </div>
+    <div class="col w-760">
+      <table class="tbl num compact areas">
+        <tr><th>區</th><th>象限</th><th>井數</th><th>可對比</th><th>範圍<br>(km)</th><th>井距<br>(km)</th><th>共有<br>地層</th></tr>
+        {% for r in area_rows %}<tr class="{{ 'hl' if r.sec }}"><td><i class="sw" style="background:{{ r.color }}"></i>{{ r.area }}</td><td>{{ r.quads }}</td><td>{{ r.n }}</td><td>{{ r.usable }}</td><td>{{ r.extent }}</td><td>{{ r.spacing }}</td><td>{{ r.common }}</td></tr>
+        {% endfor %}
+      </table>
+      <div class="callout"><p>剖面在 <b>{{ S.sec_area }}</b>（標色列）：{{ S.sec_area_n }} 口井中 {{ S.sec_area_usable }} 口可對比，區內共有 {{ S.sec_area_n_common }} 個地層群。</p></div>
+      {% if S.big_area != S.sec_area %}<p class="body small">井多不一定好對比：{{ S.big_area }} 有 {{ S.big_n }} 口井，但範圍 {{ S.big_extent }} km，只有 {{ S.big_common }} 個共有地層。</p>{% endif %}
+      <p class="note">可對比＝GR 超過 {{ S.min_gr }} 筆、有 {{ S.min_common }} 個以上地層群；共有地層＝區內 75% 以上的井都有。</p>
+    </div>
+  </div>
+  {{ foot('① 選井與 QC') }}
+</section>
+
+<!-- ============================================================ ① 選井 -->
+<section class="slide" id="s-select" data-title="① 選井">
+  <p class="eyebrow">① 選井與 QC</p>
+  <h2>選井：距離近、共有地層多，排成一條剖面</h2>
+  <div class="row">
+    <div class="chart grow" data-fig="map"></div>
+    <div class="col w-560">
+      <ol class="rules">
+        <li>從 {{ S.radius_km }} km 內由近到遠挑井</li>
+        <li>每口井至少 {{ S.min_gr }} 筆 GR</li>
+        <li>彼此至少有 {{ S.min_common }} 個共有的地層群</li>
+        <li>沿井位分布的主軸方向排序</li>
+      </ol>
+      <div class="callout">
+        <p class="callout-title">選出的剖面（約 {{ S.sec_km }} km）</p>
+        <p class="chain">{{ S.order|join(' → ') }}</p>
+      </div>
+      <p class="note" data-static-text="左：{{ S.n_wells }} 口井在北海的位置，顏色＝分區；右：黑框放大，紅線＝對比剖面。這裡讀不到線上的海岸線資料，改顯示靜態地圖，不能縮放。">左：{{ S.n_wells }} 口井在北海的位置，顏色＝分區；右：黑框放大，紅線＝對比剖面。滾輪縮放、拖曳平移；游標移到井上看經緯度與 UTM 座標。</p>
+    </div>
+  </div>
+  {{ foot('① 選井與 QC') }}
+</section>
+
+<!-- ============================================================ ① QC -->
+<section class="slide" id="s-qc" data-title="① 品質控制與井斜">
+  <p class="eyebrow">① 選井與 QC</p>
+  <h2>品質控制：先確認哪些資料可信</h2>
+  <div class="cards three tight">
+    <div class="card"><h3>井徑擴大</h3><p>CALI − BS &gt; {{ S.washout }} in：井壁崩落，密度、中子不可信</p></div>
+    <div class="card"><h3>密度校正過大</h3><p>|DRHO| &gt; {{ S.drho }} g/cc：密度不可信</p></div>
+    <div class="card"><h3>GR 尖峰</h3><p>偏離 {{ S.spike_win }} 點中位數超過 {{ S.spike_api }} API：以中位數取代</p></div>
+  </div>
+  <div class="row">
+    <div class="col grow">
+      <table class="tbl num">
+        <tr><th>井</th><th>MD 範圍 (m)</th><th>井況不良 %</th><th>GR 尖峰 %</th><th>有 CALI 與 BS</th><th>最大井斜 (°)</th></tr>
+        {% for r in qc_rows %}<tr><td>{{ r.well }}</td><td>{{ r.md }}</td><td>{{ r.badhole }}</td><td>{{ r.spike }}</td><td>{{ r.cali_bs }}</td><td>{{ r.incl }}</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+    <div class="col w-560">
+      <div class="callout"><p>{{ S.worst_well }} 有 {{ S.worst_bad }}% 井段井況不良：這些深度的 RHOB、NPHI 不用。GR 受井況影響小，仍可用來對比。</p></div>
+      {% if S.no_bs %}<p class="body small">{{ S.no_bs|join('、') }} 沒有 BS，只能靠 DRHO 判斷。</p>{% endif %}
+      <p class="body small">最大井斜 {{ S.max_incl }}°，MD 與 TVD 差不到 {{ S.max_md_tvd }} m：都是直井。斜井則必須換成 TVDSS 才能對比。</p>
+    </div>
+  </div>
+  {{ foot('① 選井與 QC') }}
+</section>
+
+<!-- ============================================================ ① 正規化 -->
+<section class="slide" id="s-norm" data-title="① GR 正規化">
+  <p class="eyebrow">① 選井與 QC</p>
+  <h2>GR 正規化：消除儀器與井況造成的刻度差</h2>
+  <div class="row">
+    <div class="chart grow" data-fig="norm"></div>
+    <div class="col w-520">
+      <p class="body">在各井共有的地層（{{ S.ref_units|join('、') }}）裡，取每口井 GR 的 P5 與 P95，線性拉到全區平均：</p>
+      <p class="formula">P5 → {{ S.ref5 }} API　P95 → {{ S.ref95 }} API</p>
+      <table class="tbl num compact">
+        <tr><th>井</th><th>增益</th></tr>
+        {% for r in qc_rows %}<tr><td>{{ r.well }}</td><td>{{ r.gain }}</td></tr>
+        {% endfor %}
+      </table>
+      <p class="body small">{{ S.gain_lo }} 原本偏高（×{{ S.gain_lo_v }}），{{ S.gain_hi }} 偏低（×{{ S.gain_hi_v }}）。正規化後各井分布重疊，才能用同一個截止值判斷砂泥。</p>
+    </div>
+  </div>
+  {{ foot('① 選井與 QC') }}
+</section>
+
+<!-- ============================================================ ② 單井解釋 -->
+<section class="slide" id="s-interp" data-title="② 單井解釋">
+  <p class="eyebrow">② 單井解釋與標誌層</p>
+  <h2>單井解釋：Vsh、沉積韻律與標誌層候選</h2>
+  <div class="row">
+    <div class="col grow">
+      <div class="controls">
+        <label>井 <select data-target="interp-chart" class="select">
+          {% for n in S.order %}<option value="interp{{ loop.index0 }}" {% if n == S.type_well %}selected{% endif %}>{{ n }}</option>{% endfor %}
+        </select></label>
+        <label class="range">GR 截止值 <input type="range" id="grcut" data-chart="interp-chart" min="40" max="110" step="1" value="{{ S.gr_cut|int }}"> <output id="grcut-out">{{ S.gr_cut|int }} API</output></label>
+      </div>
+      <div class="chart grow" id="interp-chart" data-fig="interp{{ S.order.index(S.type_well) }}"></div>
+    </div>
+    <div class="col w-500">
+      <ul class="legend-list">
+        <li><i class="sw" style="background:#facc15"></i>GR 低於截止值（偏砂）</li>
+        <li><i class="sw dash" style="border-color:#dc2626"></i>GR 階變：標誌層候選</li>
+        <li><i class="sw dash" style="border-color:#7c3aed"></i>GR 尖峰：標誌層候選</li>
+        <li><i class="sw line"></i>NPD 參考分層</li>
+      </ul>
+      <p class="mini-title">沉積韻律（第三欄）</p>
+      <ul class="legend-list">
+        {% for m in motifs %}<li><i class="sw" style="background:{{ m.color }}"></i>{{ m.label }}</li>
+        {% endfor %}
+      </ul>
+      <p class="note">拉動滑桿：黃色範圍跟著變，看哪些層段算砂岩。Vsh 以 {{ S.vsh_sand }} / {{ S.vsh_shale }} 分砂、泥質砂、頁岩。</p>
+    </div>
+  </div>
+  {{ foot('② 單井解釋與標誌層') }}
+</section>
+
+<!-- ============================================================ ② 標準層 -->
+<section class="slide" id="s-datum" data-title="② 拉平標準層">
+  <p class="eyebrow">② 單井解釋與標誌層</p>
+  <h2>拉平標準層：每口井都認得出來、響應最強的頂界</h2>
+  <div class="row mid">
+    <div class="col grow">
+      <table class="tbl num big">
+        <tr><th>地層群頂界</th><th>有此地層的井</th><th>可辨識比例</th><th>平均標誌強度</th><th></th></tr>
+        {% for r in datum_rows %}<tr class="{{ 'hl' if r.chosen }}"><td>{{ r.unit }}</td><td>{{ r.wells }}</td><td>{{ r.ratio }}</td><td>{{ r.strength }}</td><td>{{ '選定' if r.chosen }}</td></tr>
+        {% endfor %}
+      </table>
+      <p class="note">可辨識比例＝頂界 ±{{ S.marker_tol }} m 內偵測到 GR 階變或尖峰的井比例；標誌強度＝該處 GR 變化量（API）。</p>
+    </div>
+    <div class="col w-560">
+      <div class="callout">
+        <p class="callout-title">選 {{ S.datum }}</p>
+        <p>每口井都認得出來（{{ S.datum_ratio }}），標誌強度 {{ S.datum_strength }}；其他頂界只有 {{ S.other_ratio_lo }}–{{ S.other_ratio_hi }} 的井認得出來。</p>
+      </div>
+      <p class="body small">Viking 群上部的 Draupne 頁岩 GR 特別高（俗稱 hot shale），是北海常用的區域標準層。</p>
+      <p class="body small">標準層不必是最厚的層，而是「到處都認得出來」的面。</p>
+    </div>
+  </div>
+  {{ foot('② 單井解釋與標誌層') }}
+</section>
+
+<!-- ============================================================ ③ 剖面 -->
+<section class="slide" id="s-section" data-title="③ 構造剖面與地層剖面">
+  <p class="eyebrow">③ 對比剖面</p>
+  <h2>構造剖面 vs 地層剖面</h2>
+  <div class="row">
+    <div class="col grow">
+      <div class="controls">
+        <div class="seg" data-target="sec-chart">
+          <button data-fig="sec-struct">構造剖面（TVDSS）</button>
+          <button data-fig="sec-strat" class="on">地層剖面（以 {{ S.datum }} 拉平）</button>
+        </div>
+      </div>
+      <div class="chart grow" id="sec-chart" data-fig="sec-strat"></div>
+    </div>
+    <div class="col w-460">
+      <div class="card"><h3>構造剖面</h3><p>頂界的起伏＝現今構造：背斜、斷層落差。</p></div>
+      <div class="card"><h3>地層剖面</h3><p>標準層拉成水平，頂界之間的距離＝沉積時的厚度：哪邊增厚、哪裡缺失。</p></div>
+      <p class="note">切換兩種模式，跟著同一條頂界看它怎麼變。黃色＝GR 低於 {{ S.gr_cut|int }} API。</p>
+    </div>
+  </div>
+  {{ foot('③ 對比剖面') }}
+</section>
+
+<!-- ============================================================ ③ 標準井 -->
+<section class="slide" id="s-type" data-title="③ 標準井">
+  <p class="eyebrow">③ 對比剖面</p>
+  <h2>標準井：對比從哪一口井開始</h2>
+  <div class="row">
+    <div class="col w-860">
+      <table class="tbl num">
+        <tr><th>井</th><th>地層數</th><th>GR 覆蓋</th><th>井況不良 %</th><th>居中程度</th><th>評分</th></tr>
+        {% for r in type_rows %}<tr class="{{ 'hl' if r.chosen }}"><td>{{ r.well }}</td><td>{{ r.units }}</td><td>{{ r.cov }}</td><td>{{ r.bad }}</td><td>{{ r.cen }}</td><td>{{ r.score }}</td></tr>
+        {% endfor %}
+      </table>
+      <div class="callout">
+        {% if S.best_type == S.type_well %}
+        <p>評分選定的 {{ S.type_well }} 也是誤差最小的標準井（{{ S.auto_err }} m）。</p>
+        {% else %}
+        <p>評分選 {{ S.type_well }}（地層最完整），誤差 {{ S.auto_err }} m；改用 {{ S.best_type }} 當標準井，誤差降到 {{ S.best_err }} m。評分看不到答案：實務上要再用人工對比或其他資料確認。</p>
+        {% endif %}
+      </div>
+    </div>
+    <div class="col grow">
+      <p class="mini-title">實驗：每口井輪流當標準井</p>
+      <div class="chart grow" data-fig="typewell"></div>
+      <p class="note">誤差＝DTW 頂界 − NPD 參考，不含標準井本身與兩個框架標誌層。</p>
+    </div>
+  </div>
+  {{ foot('③ 對比剖面') }}
+</section>
+
+<!-- ============================================================ ④ DTW -->
+<section class="slide" id="s-dtw" data-title="④ DTW 原理">
+  <p class="eyebrow">④ DTW 細部對比</p>
+  <h2>DTW：讓曲線局部伸縮，再逐點配對</h2>
+  <div class="strip">
+    <div><b>1</b><span>框架標誌層<br>{{ S.upper }} 頂、{{ S.lower }} 頂固定上下界</span></div>
+    <i class="arrow"></i>
+    <div><b>2</b><span>互相關<br>先找整段的最佳位移</span></div>
+    <i class="arrow"></i>
+    <div><b>3</b><span>DTW<br>逐點配對，可伸縮（帶寬 {{ S.band }}）</span></div>
+    <i class="arrow"></i>
+    <div><b>4</b><span>傳遞<br>由標準井一口接一口向兩側</span></div>
+  </div>
+  <div class="controls">
+    <label>井對 <select data-target="dtw-chart" class="select">
+      {% for p in pairs %}<option value="dtw{{ loop.index0 }}">{{ p }}</option>{% endfor %}
+    </select></label>
+    <span class="note inline">左：成本矩陣，深色＝兩條曲線相似，紅線＝最佳配對路徑　右：對應連線，紅虛線＝DTW 預測頂界</span>
+  </div>
+  <div class="chart grow" id="dtw-chart" data-fig="dtw0"></div>
+  {{ foot('④ DTW 細部對比') }}
+</section>
+
+<section class="slide" id="s-dtw-sec" data-title="④ DTW 對比結果">
+  <p class="eyebrow">④ DTW 細部對比</p>
+  <h2>DTW 自動對比結果</h2>
+  <div class="row">
+    <div class="chart grow" data-fig="sec-dtw"></div>
+    <div class="col w-460">
+      <p class="mini-title">傳遞順序</p>
+      <ul class="pairs">{% for p in pairs %}<li>{{ p }}</li>{% endfor %}</ul>
+      <p class="body small">實線＝DTW 自動對比的頂界，黑色點線＝NPD 參考分層。兩者重合就是對得準。</p>
+      <p class="note">拖曳框選可放大局部；雙擊還原。</p>
+    </div>
+  </div>
+  {{ foot('④ DTW 細部對比') }}
+</section>
+
+<!-- ============================================================ ⑤ 品質檢核 -->
+<section class="slide" id="s-mistie" data-title="⑤ 誤差">
+  <p class="eyebrow">⑤ 品質檢核</p>
+  <h2>誤差：DTW 頂界 − NPD 參考</h2>
+  <div class="row">
+    <div class="chart grow" data-fig="mistie"></div>
+    <div class="col w-560">
+      <div class="bignums one"><div><b>{{ S.mean_err }} m</b><span>平均絕對誤差（不含標準井與框架標誌層）</span></div></div>
+      {% for m in mistie_rows %}
+      <div class="card"><h3>{{ m.unit }}</h3><p>{{ m.lo }} ～ {{ m.hi }} m；最大在 {{ m.worst }}（{{ m.worst_v }} m）</p></div>
+      {% endfor %}
+      <p class="note">正值＝DTW 比參考深，負值＝比參考淺。{{ S.upper }}、{{ S.lower }} 是框架標誌層，誤差固定為 0。</p>
+    </div>
+  </div>
+  {{ foot('⑤ 品質檢核') }}
+</section>
+
+<section class="slide" id="s-thick" data-title="⑤ 厚度與閉合">
+  <p class="eyebrow">⑤ 品質檢核</p>
+  <h2>厚度變化與閉合檢查</h2>
+  <div class="row">
+    <div class="chart grow" data-fig="thick"></div>
+    <div class="col w-600">
+      <div class="callout">
+        <p class="callout-title">{{ S.n_flags }} 筆厚度異常</p>
+        <p>厚度突變 {{ S.n_jump }} 筆、地層缺失 {{ S.n_missing }} 筆。可能是斷層、不整合、尖滅，也可能是對比錯誤：要回到曲線複查。</p>
+      </div>
+      {% if S.big %}<p class="body small">變化最大：{{ S.big.unit }} 在 {{ S.big.a }} 只有 {{ S.big.ta }} m，到 {{ S.big.b }} 變成 {{ S.big.tb }} m。</p>{% endif %}
+      {% for u, w, t in S.only_one %}<p class="body small">{{ u }} 只出現在 {{ w }}（{{ t }} m）。</p>{% endfor %}
+      <div class="card">
+        <h3>閉合檢查（loop tie）</h3>
+        <p>A→B→C 與 A→C 結果的差：{{ S.n_loops }} 組平均 {{ S.loop_mean }} m{% if S.loop_max %}；最大 {{ S.loop_max.v }} m（{{ S.loop_max.unit }}，{{ S.loop_max.loop|replace('>', '→') }}）{% endif %}。</p>
+      </div>
+    </div>
+  </div>
+  {{ foot('⑤ 品質檢核') }}
+</section>
+
+<!-- ============================================================ ⑥ 成果 -->
+<section class="slide" id="s-output" data-title="⑥ 成果輸出">
+  <p class="eyebrow">⑥ 成果輸出</p>
+  <h2>成果：分層表與儀表板</h2>
+  <div class="row">
+    <div class="col grow">
+      <div class="controls">
+        <label>井 <select id="tops-well" class="select">
+          {% for n in S.order %}<option {% if n == S.tops_default %}selected{% endif %}>{{ n }}</option>{% endfor %}
+        </select></label>
+        <span class="note inline">共有地層的頂界（TVDSS, m）</span>
+      </div>
+      <table class="tbl num" id="tops-table">
+        <thead><tr><th>地層群</th><th>NPD 參考</th><th>DTW</th><th>誤差</th><th>來源</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="col w-700">
+      <div class="card">
+        <h3>輸出檔（儀表板「輸出成果」按鈕）</h3>
+        <ul class="files">{% for f in outputs %}<li>{{ f }}</li>{% endfor %}</ul>
+      </div>
+      <div class="card">
+        <h3>在儀表板裡</h3>
+        <p>dashboard_3d.ipynb → 「井測對比」分頁 → 六個子頁＝這份簡報的六個步驟。改拉平標準層、標準井、GR 截止值，按「執行對比」即時重算。</p>
+      </div>
+    </div>
+  </div>
+  {{ foot('⑥ 成果輸出') }}
+</section>
+
+<!-- ============================================================ 結語 -->
+<section class="slide dark" id="s-end" data-title="重點與練習">
+  <p class="eyebrow">重點</p>
+  <h2>四個重點</h2>
+  <ol class="takeaways">
+    <li class="step">先 QC、再正規化，各井才有共同的基準。</li>
+    <li class="step">標準層要「每口井都認得出來」，不是最厚的層。</li>
+    <li class="step">自動對比要有框架標誌層，結果一定要人工檢核。</li>
+    <li class="step">厚度突變不一定是錯：可能是斷層、不整合或尖滅。</li>
+  </ol>
+  <div class="exercise step">
+    <p class="mini-title">練習：在儀表板「井測對比」分頁試試</p>
+    <p>拉平標準層改成 SHETLAND GP.　·　標準井改成 {{ S.best_type }}　·　GR 截止值改成 60 — 剖面和誤差怎麼變？</p>
+  </div>
+</section>
+
+</div>
+
+<div id="progress"><div></div></div>
+<nav id="nav">
+  <button id="nav-prev" title="上一頁（←）">‹</button>
+  <span id="nav-count"></span>
+  <button id="nav-next" title="下一頁（→）">›</button>
+  <button id="nav-toc" title="目錄（O）">目錄</button>
+  <button id="nav-fs" title="全螢幕（F）">全螢幕</button>
+  {% if other_url %}<a id="nav-lang" href="{{ other_url }}" hreflang="en" lang="en">English</a>{% endif %}
+</nav>
+<div id="toc" hidden><div class="toc-box"><p class="toc-head">目錄</p><ol id="toc-list"></ol></div></div>
+
+{% for id, js in figs.items() %}<script type="application/json" id="fig-{{ id }}">{{ js|safe }}</script>
+{% endfor %}{% for id, uri in static_imgs.items() %}<script type="text/plain" id="img-{{ id }}">{{ uri }}</script>
+{% endfor %}<script type="application/json" id="data-tops">{{ tops_json|safe }}</script>
+<script>{{ plotlyjs|safe }}</script>
+<script>{{ js|safe }}</script>
+</body>
+</html>

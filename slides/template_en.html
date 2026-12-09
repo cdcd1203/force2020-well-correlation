@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }}</title>
+<meta name="claude:search" content="An 18-slide interactive teaching deck on well log correlation with the FORCE 2020 North Sea well logs. It follows a petroleum geologist's workflow: grouping and selecting wells, quality control, GR normalization, markers and a flattening datum, structural and stratigraphic sections, DTW automatic correlation and misfit checks. Charts show values on hover and zoom on drag. Works like an online slide show: arrow keys turn pages and a contents list jumps to any slide.">
+<style>{{ css|safe }}</style>
+</head>
+<body>
+{#-
+  English version of slides/template.html: same slides, ids, charts and numbers; only the words differ.
+  Each <section class="slide"> is one slide:
+    data-title             name shown in the contents
+    .chart[data-fig="…"]   a Plotly chart (built by build_slides.py)
+    [data-target]          buttons / selects that switch charts; .step appears on the next key press
+  Numbers come from build_slides.py (S.xxx); never type them in.
+-#}
+{% macro foot(step) %}<div class="foot"><span>{{ step }}</span><span class="pageno"></span></div>{% endmacro %}
+{% set steps = [
+  {'no': '①', 'title': 'Well selection and QC', 'desc': 'Group wells by location; within an area pick close wells sharing many groups; remove unreliable data; normalize GR', 'mod': 's01–s04', 'goto': 's-areas'},
+  {'no': '②', 'title': 'Interpretation and markers', 'desc': 'Vsh and stacking motifs; find the marker every well shows', 'mod': 's05–s06', 'goto': 's-interp'},
+  {'no': '③', 'title': 'Cross-sections', 'desc': 'Structural section for present-day structure; flattened for thickness at deposition', 'mod': 's07', 'goto': 's-section'},
+  {'no': '④', 'title': 'DTW correlation', 'desc': 'From the type well outward, pass the remaining tops automatically', 'mod': 's08', 'goto': 's-dtw'},
+  {'no': '⑤', 'title': 'Quality checks', 'desc': 'Misfit, thickness changes, loop ties', 'mod': 's09', 'goto': 's-mistie'},
+  {'no': '⑥', 'title': 'Export', 'desc': 'Tops table and sections, back to the dashboard', 'mod': 's10', 'goto': 's-output'},
+] %}
+<div id="stage">
+
+<!-- ============================================================ Cover -->
+<section class="slide dark cover" id="s-cover" data-title="Cover">
+  <p class="eyebrow">FORCE 2020 · Norwegian North Sea well logs · Interactive teaching slides</p>
+  <h1>Well correlation</h1>
+  <p class="h1-sub">Building a stratigraphic framework from well logs</p>
+  <p class="lead">The workflow a petroleum geologist follows, done end to end on the real train.csv data.</p>
+  <div class="stats">
+    <div class="stat"><b>{{ S.n_wells }}</b><span>wells</span></div>
+    <div class="stat"><b>{{ S.n_rows }}</b><span>log samples</span></div>
+    <div class="stat"><b>{{ S.n_sec }} wells</b><span>in a {{ S.sec_km }} km section</span></div>
+    <div class="stat"><b>{{ S.mean_err }} m</b><span>mean DTW misfit</span></div>
+  </div>
+  <p class="hint">← → or Space to turn pages　·　O contents　·　F full screen　·　hover charts for values, drag to zoom, double-click to reset</p>
+</section>
+
+<!-- ============================================================ Introduction -->
+<section class="slide" id="s-intro" data-title="What is well correlation">
+  <p class="eyebrow">Introduction</p>
+  <h2>Well correlation: joining the same layer from well to well</h2>
+  <p class="statement">A well is a single point. Correlation joins the points into surfaces, so structure and depositional change become visible.</p>
+  <div class="cards three">
+    <div class="card"><h3>Evidence</h3><p>The shape of the logs: GR steps and spikes, stacking motifs, and markers that can be recognised across the area.</p></div>
+    <div class="card"><h3>Method</h3><p>Fix framework markers and a flattening datum, compare thicknesses, then correlate in detail, by hand or with DTW.</p></div>
+    <div class="card"><h3>Output</h3><p>Well tops, correlation sections and a list of thickness anomalies: the basis of geological models and reservoir evaluation.</p></div>
+  </div>
+  {{ foot('Introduction') }}
+</section>
+
+<!-- ============================================================ Workflow -->
+<section class="slide" id="s-flow" data-title="Workflow overview">
+  <p class="eyebrow">Workflow</p>
+  <h2>Six steps, one per sub-page of the correlation tab</h2>
+  <div class="flow">
+    {% for st in steps %}
+    <button class="flow-step" data-goto="{{ st.goto }}">
+      <span class="flow-no">{{ st.no }}</span>
+      <span class="flow-title">{{ st.title }}</span>
+      <span class="flow-desc">{{ st.desc }}</span>
+      <span class="flow-mod">wellcorr {{ st.mod }}</span>
+    </button>
+    {% endfor %}
+  </div>
+  <p class="note">Click a step to jump to it.</p>
+  {{ foot('Workflow') }}
+</section>
+
+<!-- ============================================================ Data -->
+<section class="slide" id="s-data" data-title="Data: train.csv">
+  <p class="eyebrow">Data</p>
+  <h2>Data: FORCE 2020 train.csv</h2>
+  <div class="row mid">
+    <div class="col w-600">
+      <div class="bignums">
+        <div><b>{{ S.n_wells }}</b><span>wells</span></div>
+        <div><b>{{ S.n_rows }}</b><span>samples (every {{ S.step }} m)</span></div>
+        <div><b>{{ S.n_groups }}</b><span>lithostratigraphic groups (GROUP)</span></div>
+      </div>
+      <p class="body">GROUP holds the official Norwegian (NPD) group tops. Here it is the answer key for checking the automatic correlation.</p>
+    </div>
+    <div class="col grow">
+      <table class="tbl">
+        <tr><th>Column</th><th>Content</th><th>Use in correlation</th></tr>
+        <tr><td>GR</td><td>Gamma ray (API)</td><td>Shale content; the main correlation log</td></tr>
+        <tr><td>CALI, BS</td><td>Caliper, bit size (in)</td><td>Detect washouts</td></tr>
+        <tr><td>RHOB, NPHI, DRHO</td><td>Density, neutron, density correction</td><td>Quality control</td></tr>
+        <tr><td>DEPTH_MD, Z_LOC</td><td>Measured depth, depth below sea level</td><td>Convert to TVDSS</td></tr>
+        <tr><td>X_LOC, Y_LOC</td><td>Well coordinates (m)</td><td>Areas, well selection, section order</td></tr>
+        <tr><td>GROUP</td><td>NPD group tops</td><td>Answer key, validation</td></tr>
+      </table>
+    </div>
+  </div>
+  {{ foot('Data') }}
+</section>
+
+<!-- ============================================================ ① Areas -->
+<section class="slide" id="s-areas" data-title="① Well areas">
+  <p class="eyebrow">① Well selection and QC</p>
+  <h2>Areas: grouping the {{ S.n_wells }} wells into {{ S.n_areas }} areas by location</h2>
+  <div class="row">
+    <div class="col grow">
+      <div class="chart grow" data-fig="areas"></div>
+      <p class="note">Ward hierarchical clustering of the UTM coordinates, areas numbered south to north; quadrant = the number before “/” in the well name. Red line = correlation section.</p>
+    </div>
+    <div class="col w-760">
+      <table class="tbl num compact areas">
+        <tr><th>Area</th><th>Quadrant</th><th>Wells</th><th>Usable</th><th>Extent<br>(km)</th><th>Spacing<br>(km)</th><th>Common<br>groups</th></tr>
+        {% for r in area_rows %}<tr class="{{ 'hl' if r.sec }}"><td><i class="sw" style="background:{{ r.color }}"></i>{{ r.area }}</td><td>{{ r.quads }}</td><td>{{ r.n }}</td><td>{{ r.usable }}</td><td>{{ r.extent }}</td><td>{{ r.spacing }}</td><td>{{ r.common }}</td></tr>
+        {% endfor %}
+      </table>
+      <div class="callout"><p>The section lies in <b>{{ S.sec_area }}</b> (highlighted): {{ S.sec_area_usable }} of its {{ S.sec_area_n }} wells are usable, and {{ S.sec_area_n_common }} groups are shared across the area.</p></div>
+      {% if S.big_area != S.sec_area %}<p class="body small">More wells is not always better: {{ S.big_area }} has {{ S.big_n }} wells, but it spans {{ S.big_extent }} km and shares only {{ S.big_common }} groups.</p>{% endif %}
+      <p class="note">Usable = more than {{ S.min_gr }} GR samples and at least {{ S.min_common }} groups; common = present in at least 75% of an area's wells.</p>
+    </div>
+  </div>
+  {{ foot('① Well selection and QC') }}
+</section>
+
+<!-- ============================================================ ① Selection -->
+<section class="slide" id="s-select" data-title="① Well selection">
+  <p class="eyebrow">① Well selection and QC</p>
+  <h2>Well selection: close wells with shared groups, in one section</h2>
+  <div class="row">
+    <div class="chart grow" data-fig="map"></div>
+    <div class="col w-560">
+      <ol class="rules">
+        <li>Take wells within {{ S.radius_km }} km, nearest first</li>
+        <li>At least {{ S.min_gr }} GR samples per well</li>
+        <li>At least {{ S.min_common }} groups in common</li>
+        <li>Order along the main axis of the well positions</li>
+      </ol>
+      <div class="callout">
+        <p class="callout-title">Selected section (about {{ S.sec_km }} km)</p>
+        <p class="chain">{{ S.order|join(' → ') }}</p>
+      </div>
+      <p class="note" data-static-text="Left: the {{ S.n_wells }} wells in the North Sea, coloured by area; right: the black box enlarged, red line = section. The online coastline data could not load here, so this is a static map without zoom.">Left: the {{ S.n_wells }} wells in the North Sea, coloured by area; right: the black box enlarged, red line = section. Scroll to zoom, drag to pan; hover a well for its coordinates.</p>
+    </div>
+  </div>
+  {{ foot('① Well selection and QC') }}
+</section>
+
+<!-- ============================================================ ① QC -->
+<section class="slide" id="s-qc" data-title="① QC and deviation">
+  <p class="eyebrow">① Well selection and QC</p>
+  <h2>Quality control: which data can be trusted</h2>
+  <div class="cards three tight">
+    <div class="card"><h3>Washout</h3><p>CALI − BS &gt; {{ S.washout }} in: the borehole wall has caved in; density and neutron are unreliable</p></div>
+    <div class="card"><h3>Large density correction</h3><p>|DRHO| &gt; {{ S.drho }} g/cc: density is unreliable</p></div>
+    <div class="card"><h3>GR spikes</h3><p>More than {{ S.spike_api }} API off the {{ S.spike_win }}-point median: replaced by the median</p></div>
+  </div>
+  <div class="row">
+    <div class="col grow">
+      <table class="tbl num">
+        <tr><th>Well</th><th>MD range (m)</th><th>Bad hole %</th><th>GR spikes %</th><th>CALI and BS</th><th>Max incl. (°)</th></tr>
+        {% for r in qc_rows %}<tr><td>{{ r.well }}</td><td>{{ r.md }}</td><td>{{ r.badhole }}</td><td>{{ r.spike }}</td><td>{{ r.cali_bs }}</td><td>{{ r.incl }}</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+    <div class="col w-560">
+      <div class="callout"><p>{{ S.worst_well }} has {{ S.worst_bad }}% bad hole: RHOB and NPHI at those depths are not used. GR is little affected by hole condition and stays usable for correlation.</p></div>
+      {% if S.no_bs %}<p class="body small">{{ S.no_bs|join(', ') }} {{ 'has' if S.no_bs|length == 1 else 'have' }} no BS log, so only DRHO can flag bad hole there.</p>{% endif %}
+      <p class="body small">Maximum inclination {{ S.max_incl }}° and MD differs from TVD by less than {{ S.max_md_tvd }} m: all wells are vertical. Deviated wells must be converted to TVDSS before correlation.</p>
+    </div>
+  </div>
+  {{ foot('① Well selection and QC') }}
+</section>
+
+<!-- ============================================================ ① Normalization -->
+<section class="slide" id="s-norm" data-title="① GR normalization">
+  <p class="eyebrow">① Well selection and QC</p>
+  <h2>GR normalization: one scale for every well</h2>
+  <div class="row">
+    <div class="chart grow" data-fig="norm"></div>
+    <div class="col w-520">
+      <p class="body">Tool and borehole differences shift each well's GR scale. Within the groups all wells share ({{ S.ref_units|join(', ') }}), each well's P5 and P95 are stretched linearly to the means:</p>
+      <p class="formula">P5 → {{ S.ref5 }} API　P95 → {{ S.ref95 }} API</p>
+      <table class="tbl num compact">
+        <tr><th>Well</th><th>Gain</th></tr>
+        {% for r in qc_rows %}<tr><td>{{ r.well }}</td><td>{{ r.gain }}</td></tr>
+        {% endfor %}
+      </table>
+      <p class="body small">{{ S.gain_lo }} read high (×{{ S.gain_lo_v }}), {{ S.gain_hi }} low (×{{ S.gain_hi_v }}). Once the curves overlap, one cut-off separates sand from shale.</p>
+    </div>
+  </div>
+  {{ foot('① Well selection and QC') }}
+</section>
+
+<!-- ============================================================ ② Interpretation -->
+<section class="slide" id="s-interp" data-title="② Single-well interpretation">
+  <p class="eyebrow">② Interpretation and markers</p>
+  <h2>One well: Vsh, stacking motifs and marker candidates</h2>
+  <div class="row">
+    <div class="col grow">
+      <div class="controls">
+        <label>Well <select data-target="interp-chart" class="select">
+          {% for n in S.order %}<option value="interp{{ loop.index0 }}" {% if n == S.type_well %}selected{% endif %}>{{ n }}</option>{% endfor %}
+        </select></label>
+        <label class="range">GR cut-off <input type="range" id="grcut" data-chart="interp-chart" min="40" max="110" step="1" value="{{ S.gr_cut|int }}"> <output id="grcut-out">{{ S.gr_cut|int }} API</output></label>
+      </div>
+      <div class="chart grow" id="interp-chart" data-fig="interp{{ S.order.index(S.type_well) }}"></div>
+    </div>
+    <div class="col w-500">
+      <ul class="legend-list">
+        <li><i class="sw" style="background:#facc15"></i>GR below the cut-off (sand-prone)</li>
+        <li><i class="sw dash" style="border-color:#dc2626"></i>GR step: marker candidate</li>
+        <li><i class="sw dash" style="border-color:#7c3aed"></i>GR spike: marker candidate</li>
+        <li><i class="sw line"></i>NPD reference tops</li>
+      </ul>
+      <p class="mini-title">Stacking motifs (third track)</p>
+      <ul class="legend-list">
+        {% for m in motifs %}<li><i class="sw" style="background:{{ m.color }}"></i>{{ m.label }}</li>
+        {% endfor %}
+      </ul>
+      <p class="note">Drag the slider: the yellow shading follows and shows which intervals count as sand. Vsh cut-offs {{ S.vsh_sand }} / {{ S.vsh_shale }} separate sand, shaly sand and shale.</p>
+    </div>
+  </div>
+  {{ foot('② Interpretation and markers') }}
+</section>
+
+<!-- ============================================================ ② Datum -->
+<section class="slide" id="s-datum" data-title="② Flattening datum">
+  <p class="eyebrow">② Interpretation and markers</p>
+  <h2>Flattening datum: the top every well shows clearly</h2>
+  <div class="row mid">
+    <div class="col grow">
+      <table class="tbl num big">
+        <tr><th>Group top</th><th>Wells with group</th><th>Recognisable</th><th>Marker strength</th><th></th></tr>
+        {% for r in datum_rows %}<tr class="{{ 'hl' if r.chosen }}"><td>{{ r.unit }}</td><td>{{ r.wells }}</td><td>{{ r.ratio }}</td><td>{{ r.strength }}</td><td>{{ 'chosen' if r.chosen }}</td></tr>
+        {% endfor %}
+      </table>
+      <p class="note">Recognisable = share of wells with a GR step or spike within ±{{ S.marker_tol }} m of the top; marker strength = mean GR change there (API).</p>
+    </div>
+    <div class="col w-560">
+      <div class="callout">
+        <p class="callout-title">Choose {{ S.datum }}</p>
+        <p>Recognised in every well ({{ S.datum_ratio }}), marker strength {{ S.datum_strength }}; the other tops are recognised in only {{ S.other_ratio_lo }}–{{ S.other_ratio_hi }} of the wells.</p>
+      </div>
+      <p class="body small">The Draupne shale at the top of the Viking Group has very high GR (a “hot shale”) and is a common regional datum in the North Sea.</p>
+      <p class="body small">A datum need not be the thickest unit, only a surface you can recognise everywhere.</p>
+    </div>
+  </div>
+  {{ foot('② Interpretation and markers') }}
+</section>
+
+<!-- ============================================================ ③ Sections -->
+<section class="slide" id="s-section" data-title="③ Structural and stratigraphic sections">
+  <p class="eyebrow">③ Cross-sections</p>
+  <h2>Structural section vs stratigraphic section</h2>
+  <div class="row">
+    <div class="col grow">
+      <div class="controls">
+        <div class="seg" data-target="sec-chart">
+          <button data-fig="sec-struct">Structural (TVDSS)</button>
+          <button data-fig="sec-strat" class="on">Stratigraphic (flattened on {{ S.datum }})</button>
+        </div>
+      </div>
+      <div class="chart grow" id="sec-chart" data-fig="sec-strat"></div>
+    </div>
+    <div class="col w-460">
+      <div class="card"><h3>Structural section</h3><p>Relief of the tops = present-day structure: anticlines, fault throws.</p></div>
+      <div class="card"><h3>Stratigraphic section</h3><p>The datum is made horizontal, so the distance between tops = thickness at deposition: where units thicken or are missing.</p></div>
+      <p class="note">Switch modes and follow one top to see how it changes. Yellow = GR below {{ S.gr_cut|int }} API.</p>
+    </div>
+  </div>
+  {{ foot('③ Cross-sections') }}
+</section>
+
+<!-- ============================================================ ③ Type well -->
+<section class="slide" id="s-type" data-title="③ Type well">
+  <p class="eyebrow">③ Cross-sections</p>
+  <h2>Type well: where the correlation starts</h2>
+  <div class="row">
+    <div class="col w-860">
+      <table class="tbl num">
+        <tr><th>Well</th><th>Groups</th><th>GR coverage</th><th>Bad hole %</th><th>Centrality</th><th>Score</th></tr>
+        {% for r in type_rows %}<tr class="{{ 'hl' if r.chosen }}"><td>{{ r.well }}</td><td>{{ r.units }}</td><td>{{ r.cov }}</td><td>{{ r.bad }}</td><td>{{ r.cen }}</td><td>{{ r.score }}</td></tr>
+        {% endfor %}
+      </table>
+      <div class="callout">
+        {% if S.best_type == S.type_well %}
+        <p>The well chosen by the score, {{ S.type_well }}, also gives the lowest misfit ({{ S.auto_err }} m).</p>
+        {% else %}
+        <p>The score picks {{ S.type_well }} (the most complete well), misfit {{ S.auto_err }} m; starting from {{ S.best_type }} cuts the misfit to {{ S.best_err }} m. The score cannot see the answer: in practice, confirm with manual correlation or other data.</p>
+        {% endif %}
+      </div>
+    </div>
+    <div class="col grow">
+      <p class="mini-title">Experiment: each well in turn as the type well</p>
+      <div class="chart grow" data-fig="typewell"></div>
+      <p class="note">Misfit = DTW top − NPD reference, excluding the type well itself and the two framework markers.</p>
+    </div>
+  </div>
+  {{ foot('③ Cross-sections') }}
+</section>
+
+<!-- ============================================================ ④ DTW -->
+<section class="slide" id="s-dtw" data-title="④ How DTW works">
+  <p class="eyebrow">④ DTW correlation</p>
+  <h2>DTW: stretch locally, then match point by point</h2>
+  <div class="strip">
+    <div><b>1</b><span>Framework markers<br>{{ S.upper }} and {{ S.lower }} tops fix the bounds</span></div>
+    <i class="arrow"></i>
+    <div><b>2</b><span>Cross-correlation<br>find the best overall shift first</span></div>
+    <i class="arrow"></i>
+    <div><b>3</b><span>DTW<br>point-by-point matching with stretch (band {{ S.band }})</span></div>
+    <i class="arrow"></i>
+    <div><b>4</b><span>Propagation<br>from the type well outward, one well at a time</span></div>
+  </div>
+  <div class="controls">
+    <label>Well pair <select data-target="dtw-chart" class="select">
+      {% for p in pairs %}<option value="dtw{{ loop.index0 }}">{{ p }}</option>{% endfor %}
+    </select></label>
+    <span class="note inline">Left: cost matrix, dark = similar curves, red line = optimal path.　Right: matched samples, red dashed = DTW-predicted tops</span>
+  </div>
+  <div class="chart grow" id="dtw-chart" data-fig="dtw0"></div>
+  {{ foot('④ DTW correlation') }}
+</section>
+
+<section class="slide" id="s-dtw-sec" data-title="④ DTW result">
+  <p class="eyebrow">④ DTW correlation</p>
+  <h2>Result of the DTW correlation</h2>
+  <div class="row">
+    <div class="chart grow" data-fig="sec-dtw"></div>
+    <div class="col w-460">
+      <p class="mini-title">Propagation order</p>
+      <ul class="pairs">{% for p in pairs %}<li>{{ p }}</li>{% endfor %}</ul>
+      <p class="body small">Solid lines = DTW tops, black dotted lines = NPD reference tops. Where they coincide, the correlation is right.</p>
+      <p class="note">Drag a box to zoom in; double-click to reset.</p>
+    </div>
+  </div>
+  {{ foot('④ DTW correlation') }}
+</section>
+
+<!-- ============================================================ ⑤ Quality checks -->
+<section class="slide" id="s-mistie" data-title="⑤ Misfit">
+  <p class="eyebrow">⑤ Quality checks</p>
+  <h2>Misfit: DTW top − NPD reference</h2>
+  <div class="row">
+    <div class="chart grow" data-fig="mistie"></div>
+    <div class="col w-560">
+      <div class="bignums one"><div><b>{{ S.mean_err }} m</b><span>mean absolute misfit (type well and framework markers excluded)</span></div></div>
+      {% for m in mistie_rows %}
+      <div class="card"><h3>{{ m.unit }}</h3><p>{{ m.lo }} to {{ m.hi }} m; largest in {{ m.worst }} ({{ m.worst_v }} m)</p></div>
+      {% endfor %}
+      <p class="note">Positive = DTW deeper than the reference, negative = shallower. {{ S.upper }} and {{ S.lower }} are framework markers, so their misfit is zero.</p>
+    </div>
+  </div>
+  {{ foot('⑤ Quality checks') }}
+</section>
+
+<section class="slide" id="s-thick" data-title="⑤ Thickness and loop ties">
+  <p class="eyebrow">⑤ Quality checks</p>
+  <h2>Thickness changes and loop ties</h2>
+  <div class="row">
+    <div class="chart grow" data-fig="thick"></div>
+    <div class="col w-600">
+      <div class="callout">
+        <p class="callout-title">{{ S.n_flags }} thickness anomalies</p>
+        <p>{{ S.n_jump }} abrupt thickness changes and {{ S.n_missing }} missing groups. They may be faults, unconformities or pinch-outs, or a wrong correlation: go back to the logs.</p>
+      </div>
+      {% if S.big %}<p class="body small">Largest change: {{ S.big.unit }} is {{ S.big.ta }} m in {{ S.big.a }} and {{ S.big.tb }} m in {{ S.big.b }}.</p>{% endif %}
+      {% for u, w, t in S.only_one %}<p class="body small">{{ u }} occurs only in {{ w }} ({{ t }} m).</p>{% endfor %}
+      <div class="card">
+        <h3>Loop ties</h3>
+        <p>Difference between A→B→C and A→C: mean {{ S.loop_mean }} m over {{ S.n_loops }} loops{% if S.loop_max %}; largest {{ S.loop_max.v }} m ({{ S.loop_max.unit }}, {{ S.loop_max.loop|replace('>', '→') }}){% endif %}.</p>
+      </div>
+    </div>
+  </div>
+  {{ foot('⑤ Quality checks') }}
+</section>
+
+<!-- ============================================================ ⑥ Export -->
+<section class="slide" id="s-output" data-title="⑥ Export">
+  <p class="eyebrow">⑥ Export</p>
+  <h2>Results: tops table and dashboard</h2>
+  <div class="row">
+    <div class="col grow">
+      <div class="controls">
+        <label>Well <select id="tops-well" class="select">
+          {% for n in S.order %}<option {% if n == S.tops_default %}selected{% endif %}>{{ n }}</option>{% endfor %}
+        </select></label>
+        <span class="note inline">Tops of the shared groups (TVDSS, m)</span>
+      </div>
+      <table class="tbl num" id="tops-table">
+        <thead><tr><th>Group</th><th>NPD reference</th><th>DTW</th><th>Misfit</th><th>Source</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="col w-700">
+      <div class="card">
+        <h3>Output files (dashboard export button)</h3>
+        <ul class="files">{% for f in outputs %}<li>{{ f }}</li>{% endfor %}</ul>
+      </div>
+      <div class="card">
+        <h3>In the dashboard</h3>
+        <p>dashboard_3d.ipynb → well correlation tab → six sub-pages = the six steps of these slides. Change the datum, type well or GR cut-off and rerun to recompute at once. The dashboard interface is in Traditional Chinese.</p>
+      </div>
+    </div>
+  </div>
+  {{ foot('⑥ Export') }}
+</section>
+
+<!-- ============================================================ Takeaways -->
+<section class="slide dark" id="s-end" data-title="Takeaways and exercise">
+  <p class="eyebrow">Takeaways</p>
+  <h2>Four takeaways</h2>
+  <ol class="takeaways">
+    <li class="step">QC first, then normalize, so that every well shares one baseline.</li>
+    <li class="step">A datum must be recognisable in every well; it need not be the thickest unit.</li>
+    <li class="step">Automatic correlation needs framework markers, and its result always needs a human check.</li>
+    <li class="step">A sudden thickness change is not always an error: it may be a fault, an unconformity or a pinch-out.</li>
+  </ol>
+  <div class="exercise step">
+    <p class="mini-title">Exercise: try it in the dashboard's correlation tab</p>
+    <p>Set the datum to SHETLAND GP.　·　the type well to {{ S.best_type }}　·　the GR cut-off to 60. How do the section and the misfit change?</p>
+  </div>
+</section>
+
+</div>
+
+<div id="progress"><div></div></div>
+<nav id="nav">
+  <button id="nav-prev" title="Previous (←)">‹</button>
+  <span id="nav-count"></span>
+  <button id="nav-next" title="Next (→)">›</button>
+  <button id="nav-toc" title="Contents (O)">Contents</button>
+  <button id="nav-fs" title="Full screen (F)">Full screen</button>
+  {% if other_url %}<a id="nav-lang" href="{{ other_url }}" hreflang="zh-Hant" lang="zh-Hant">中文</a>{% endif %}
+</nav>
+<div id="toc" hidden><div class="toc-box"><p class="toc-head">Contents</p><ol id="toc-list"></ol></div></div>
+
+{% for id, js in figs.items() %}<script type="application/json" id="fig-{{ id }}">{{ js|safe }}</script>
+{% endfor %}{% for id, uri in static_imgs.items() %}<script type="text/plain" id="img-{{ id }}">{{ uri }}</script>
+{% endfor %}<script type="application/json" id="data-tops">{{ tops_json|safe }}</script>
+<script>{{ plotlyjs|safe }}</script>
+<script>{{ js|safe }}</script>
+</body>
+</html>

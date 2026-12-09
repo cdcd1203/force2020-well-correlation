@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Well Correlation Portfolio</title>
+<meta name="claude:search" content="Portfolio page for a well-log correlation project on the FORCE 2020 North Sea dataset. It opens with a five-well correlation panel drawn from real gamma-ray logs; hovering reads GR and group in every well at one depth. Below are the six-step workflow and its ten Python modules, paper-style figures, a Dash dashboard, interactive slides and an XGBoost lithology model. A geoscience data science case study.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<style>
+/* VOICE work: a project case study for reviewers, calm, exact, every number from the run
+   IDEA a composite well-log correlation sheet: log tracks, formation colour bands, tie lines, a flattened datum
+   PICTURE the five section wells drawn from the real GR logs, flattened on VIKING, with hover read-out
+   COLOUR white paper and ink, NPD group tints as fields, GR sand yellow, ultramarine for the datum and links
+   TYPE Spectral / Noto Serif TC display, Inter / Noto Sans TC text
+   LAYOUT title and lead across, a rule of six figures, the panel full width; sections below put text beside graphics; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1014);--ink:light-dark(#16181d,#e8eaee);--ink2:light-dark(#596070,#a3aab6);--line:light-dark(#dcdfe5,#2b3038);--panel:light-dark(#f4f5f8,#161920);--acc:light-dark(#1d2bd8,#9ba5ff);--sand:light-dark(#f2c12e,#c99a1c);--display:"Spectral","Noto Serif TC",Georgia,serif;--text:"Inter","Noto Sans TC",system-ui,sans-serif;--mono:ui-monospace,"Cascadia Mono",Consolas,monospace}
+:root{--u-NORDLAND:light-dark(#ebeae2,#2b2a24);--u-HORDALAND:light-dark(#d6e7f7,#1b2b3b);--u-ROGALAND:light-dark(#d2e8d8,#1a2e21);--u-SHETLAND:light-dark(#f4d8e1,#3a222b);--u-CROMER:light-dark(#cdecea,#163230);--u-VIKING:light-dark(#e3daf5,#2a2342);--u-VESTLAND:light-dark(#f5e9c8,#362e19);--u-HEGRE:light-dark(#f2ddcf,#3a2a1f);--u-ZECHSTEIN:light-dark(#dfe3ea,#252830);--u-other:light-dark(#eceef1,#22252b)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--text);overflow-x:clip}
+a{color:var(--acc)}
+img{max-width:100%}
+h1,h2,h3{font-family:var(--display);font-weight:600;line-height:1.08;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4vw,48px)}
+h2{font-size:clamp(26px,3vw,36px)}
+h3{font-size:20px;line-height:1.25}
+:lang(en) h1{max-width:20ch}
+:lang(zh-Hant-TW) h1{max-width:15em}
+p{margin:0}
+.ph{display:inline-block}
+code{font:13.5px/1.4 var(--mono);background:var(--panel);padding:2px 6px;border-radius:4px;overflow-wrap:anywhere}
+.band{padding-block:clamp(36px,5vw,72px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.band>*{max-width:1240px;margin-inline:auto}
+.alt{background:var(--panel)}
+.scroll{overflow-x:auto}
+.top{display:flex;align-items:center;gap:12px 28px;flex-wrap:wrap;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
+.brand{font:600 17px/1.2 var(--display);color:var(--ink);text-decoration:none;white-space:nowrap}
+.nav{display:flex;gap:22px;flex:1;scrollbar-width:none}
+.nav a{flex:none;color:var(--ink2);text-decoration:none;font-size:15px;padding:10px 0}
+.nav a:hover{color:var(--acc)}
+.lang{flex:none;margin-left:auto;border:1px solid var(--line);border-radius:999px;padding:8px 16px;text-decoration:none;font-size:14px;color:var(--ink)}
+.lang:hover{border-color:var(--acc);color:var(--acc)}
+a:focus-visible,button:focus-visible,.slides:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.head{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(16px,4vw,64px);align-items:start}
+.lead{font-size:17px;color:var(--ink2);max-width:62ch}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin-top:30px;border-top:1px solid var(--ink)}
+.kpi{padding:14px 14px 10px;border-left:1px solid var(--line)}
+.kpi:first-child{border-left:0;padding-left:0}
+.kpi b{display:block;font:600 clamp(24px,2.5vw,34px)/1.1 var(--display);font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi span{display:block;font-size:14px;line-height:1.4;color:var(--ink2);margin-top:6px}
+.panel{margin:26px 0 0}
+.fig{position:relative;min-height:340px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
+#corr{height:clamp(380px,min(44vw,100svh - 380px),540px)}
+svg text{font:13px var(--text);fill:var(--ink)}
+svg .tick{fill:var(--ink2)}
+svg .wname{font-weight:600}
+svg .wtype{fill:var(--acc)}
+svg .km{fill:var(--ink2)}
+.grid{stroke:var(--line);stroke-width:1}
+.trk{fill:none;stroke:var(--ink2);stroke-width:1}
+.topl{stroke:var(--ink2);stroke-width:.75;opacity:.7}
+.gr{fill:none;stroke:var(--ink);stroke-width:1;stroke-linejoin:round}
+.sandf{fill:var(--sand)}
+.tie{stroke:var(--ink2);stroke-width:1;stroke-dasharray:4 3}
+.datum{stroke:var(--acc);stroke-width:2}
+.hl{stroke:var(--ink);stroke-width:1;stroke-dasharray:2 3}
+.curves{animation:rv 1.6s cubic-bezier(.2,.7,.2,1) both}
+@keyframes rv{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:13px;line-height:1.45;box-shadow:0 2px 10px rgb(0 0 0/.12)}
+.tip b{display:block;margin-bottom:2px}
+.tip table{border-collapse:collapse}
+.tip th{font-weight:500;color:var(--ink2);text-align:left;padding:0 10px 2px 0}
+.tip td{padding:1px 10px 1px 0;white-space:nowrap}
+.tip td:last-child,.tip th:last-child{text-align:right;padding-right:0;font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;list-style:none;margin:14px 0 8px;padding:0;font-size:14px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:7px;vertical-align:-2px;border:1px solid var(--line)}
+.legend .sand i{background:var(--sand);border-color:transparent}
+.legend .dat i{width:18px;height:0;border:0;border-top:2px solid var(--acc);border-radius:0;vertical-align:4px}
+.cap{font-size:14px;color:var(--ink2);max-width:110ch}
+.sec-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,64px);align-items:end}
+.sec-head p{color:var(--ink2);max-width:62ch}
+.dl4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:26px;border-top:1px solid var(--ink)}
+.dl4>div{padding:18px 20px 4px;border-left:1px solid var(--line)}
+.dl4>div:first-child{border-left:0;padding-left:0}
+.dl4 b{display:block;font:600 clamp(34px,3.8vw,48px)/1 var(--display);white-space:nowrap}
+.dl4 h3{font-size:18px;margin:12px 0 6px}
+.dl4 p{color:var(--ink2);font-size:15px}
+.strata{list-style:none;margin:28px 0 0;padding:0;border-top:1px solid var(--ink)}
+.stratum{display:grid;grid-template-columns:76px minmax(0,1.75fr) minmax(0,1fr);border-bottom:1px solid var(--line)}
+.core{background:var(--c);display:flex;justify-content:center;padding-top:20px;font:600 28px/1 var(--display);color:var(--ink)}
+.what{padding:20px 28px}
+.what h3{margin-bottom:8px}
+.what p{max-width:72ch}
+.mods{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.res{padding:20px 0 20px 24px;border-left:1px solid var(--line)}
+.res b{display:block;font:600 clamp(24px,2.4vw,32px)/1.15 var(--display);font-variant-numeric:tabular-nums}
+.res span{display:block;margin-top:8px;font-size:14.5px;color:var(--ink2)}
+.frow{display:flex;gap:24px;margin-top:28px;align-items:flex-start}
+.frow figure{flex:var(--a) 1 0;margin:0}
+.frow img,.big img,.slides img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:4px;background:#fff;cursor:zoom-in}
+figure figcaption{font-size:14px;color:var(--ink2);margin-top:8px}
+.big{margin:28px 0 0}
+.finding{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px 28px;align-items:start;margin-top:32px;padding:22px 26px;background:var(--panel);border-radius:8px}
+.finding b{font:600 clamp(28px,3vw,40px)/1.05 var(--display);color:var(--acc);white-space:nowrap}
+.finding p{max-width:80ch}
+.tbl{margin-top:36px}
+table.t{border-collapse:collapse;width:100%;font-size:15px}
+.t th{text-align:left;font-weight:600;border-bottom:1px solid var(--ink);padding:8px 14px 8px 0;vertical-align:bottom}
+.t td{border-bottom:1px solid var(--line);padding:9px 14px 9px 0;vertical-align:top}
+.t .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.t tr.hl td{background:color-mix(in oklab,var(--acc) 9%,transparent)}
+.t td:first-child{white-space:nowrap}
+.tbl p{font-size:14px;color:var(--ink2);margin-top:10px;max-width:110ch}
+.slides{position:relative;display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;margin-top:28px;padding-bottom:10px}
+.slides figure{flex:0 0 min(860px,86%);scroll-snap-align:start;margin:0}
+.ctrl{display:flex;gap:10px;align-items:center;justify-content:flex-end;margin-top:10px}
+.ctrl span{color:var(--ink2);font-size:14px;font-variant-numeric:tabular-nums;margin-right:6px}
+.ctrl{flex-wrap:wrap}.open{margin-right:auto;display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:999px;background:var(--acc);color:var(--bg);font-weight:600;text-decoration:none}
+.open:hover{filter:brightness(1.1)}
+@media(max-width:600px){.open{flex:1 0 100%;justify-content:center;margin:0 0 4px}}
+button{font:inherit;font-size:15px;min-height:44px;min-width:44px;padding:0 18px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;cursor:pointer}
+button:hover{border-color:var(--acc);color:var(--acc)}
+.ml{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(24px,4vw,56px);margin-top:28px;align-items:start}
+.ml h3{font-size:18px;margin:0 0 10px}
+.bar{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 4.2em;gap:12px;align-items:center;padding:5px 0;font-size:15px}
+.bar i{display:block;height:14px;background:var(--acc);border-radius:0 3px 3px 0}
+.bar.base i{background:var(--ink2);opacity:.55}
+.bar em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 24px;margin:22px 0 30px;padding:16px 0;border-block:1px solid var(--line)}
+.facts span{display:block;font-size:13.5px;color:var(--ink2)}
+.facts b{font:600 22px/1.2 var(--display);font-variant-numeric:tabular-nums}
+.ml .note{margin-top:16px;color:var(--ink2);font-size:15px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);margin-top:28px;align-items:start}
+.tools td:first-child{font-weight:600;white-space:nowrap}
+pre{margin:0;background:var(--panel);padding:18px 20px;border-radius:8px;font:13.5px/1.7 var(--mono);overflow-x:auto}
+pre .c{color:var(--ink2)}
+.foot{border-top:1px solid var(--line);font-size:14px;color:var(--ink2)}
+.foot p{max-width:110ch}
+dialog{border:0;padding:0;max-width:min(96vw,1700px);max-height:94vh;background:var(--bg);color:var(--ink);border-radius:8px}
+dialog::backdrop{background:rgb(0 0 0/.75)}
+dialog img{display:block;max-width:100%;max-height:calc(94vh - 64px);width:auto;height:auto;margin:auto;background:#fff}
+.lbbar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 8px 8px 16px;font-size:14px}
+@media(min-width:900px){.top{position:sticky;top:0;z-index:5}}
+@media(max-width:1000px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.kpi:nth-child(3n+1){border-left:0;padding-left:0}.dl4{grid-template-columns:repeat(2,minmax(0,1fr))}.dl4>div:nth-child(3){border-left:0;padding-left:0}}
+@media(max-width:900px){.head{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.stratum{grid-template-columns:48px minmax(0,1fr)}.core{font-size:22px}.what{padding:18px 18px 8px}.res{grid-column:2;border-left:0;padding:0 18px 20px}}
+@media(max-width:600px){.nav{order:3;flex-basis:100%;overflow-x:auto}.head,.sec-head{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi{border-left:1px solid var(--line);padding-left:14px}.kpi:nth-child(odd){border-left:0;padding-left:0}.dl4{grid-template-columns:minmax(0,1fr)}.dl4>div{border-left:0;padding-left:0;border-top:1px solid var(--line)}.dl4>div:first-child{border-top:0}.frow{display:block}.frow figure+figure{margin-top:20px}.finding{grid-template-columns:minmax(0,1fr)}#corr{height:440px}table.t{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--ink2);text-align:left;flex:none;min-width:6em}.stack td:first-child{white-space:normal}.bar{grid-template-columns:minmax(0,7.5em) minmax(0,1fr) 3.8em}}
+@media(prefers-reduced-motion:reduce){.curves{animation:none}.slides{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#top">FORCE 2020 well correlation</a>
+  <nav class="nav" aria-label="sections">
+<a href="#workflow">Workflow</a><a href="#results">Figures</a><a href="#dashboard">Dashboard</a><a href="#deck">Slides</a><a href="#ml">Lithology</a><a href="#tools">Tools</a>  </nav>
+<a class="lang" href="index.html" hreflang="zh">中文</a></header>
+
+<main id="top">
+<section class="band hero">
+  <div class="head">
+    <h1>A repeatable well-log correlation workflow, built on 98 North Sea wells</h1>
+    <p class="lead">Ten Python modules follow a petroleum geologist's steps on the public FORCE 2020 logs (train.csv), from well selection and QC to DTW auto-correlation and misfit checks. The same code drives a Jupyter tutorial, a Dash dashboard, interactive slides and paper-style figures.</p>
+  </div>
+  <div class="kpis">
+<div class="kpi"><b>98</b><span>North Sea wells</span></div><div class="kpi"><b>1,170,511</b><span>log samples</span></div><div class="kpi"><b>5</b><span>well areas (Ward clustering)</span></div><div class="kpi"><b>34 km</b><span>correlation section, 5 wells</span></div><div class="kpi"><b>17.9 m</b><span>mean DTW misfit against NPD tops</span></div><div class="kpi"><b>73.9%</b><span>lithology accuracy on 20 unseen wells</span></div>  </div>
+  <figure class="panel">
+    <div class="fig" id="corr"><svg id="corr-svg" role="img" aria-label="Gamma-ray correlation panel of five section wells, flattened on the VIKING Group top"></svg><div class="tip" id="tip" hidden></div></div>
+    <figcaption><ul class="legend" id="legend"></ul><p class="cap">The five section wells of Area 1, flattened on the top of the VIKING Group (blue line). Curves are normalized GR (0–150 API); colour bands are NPD lithostratigraphic groups, and dashed lines tie the same group top between neighbouring wells. Above the tracks are the true distances between wells, 34.2 km in total. Hover to read GR and group in every well at one depth.</p></figcaption>
+  </figure>
+</section>
+
+<section class="band" id="deliver">
+  <div class="sec-head"><h2>Four deliverables, one code base</h2><p>The data is read once and the workflow written once: the notebooks, dashboard, slides and figures all call the same wellcorr package, so changing one parameter updates the numbers everywhere.</p></div>
+  <div class="dl4">
+<div><b>10</b><h3>wellcorr package</h3><p>One module per step (s01–s10), a pipeline that chains them, and an ipywidgets dashboard.</p></div><div><b>5</b><h3>Dash dashboard tabs</h3><p>Single well, 3D analysis, 3D well map, well correlation (six sub-pages) and lithology prediction.</p></div><div><b>18</b><h3>Interactive slides</h3><p>One HTML file with zoomable charts, hover values, keyboard navigation, contents and full screen.</p></div><div><b>10 + 1</b><h3>Paper-style figures</h3><p>English captions, PDF and 300 dpi PNG at 174 mm two-column width, plus Table 1.</p></div>  </div>
+</section>
+
+<section class="band" id="workflow">
+  <div class="sec-head"><h2>Six steps in the order a geologist works</h2><p>Each step produces something you can check before the next one uses it. The right-hand column gives the actual numbers from this dataset.</p></div>
+  <ol class="strata">
+    <li class="stratum" style="--c:var(--u-HORDALAND)">
+      <div class="core" aria-hidden="true">①</div>
+      <div class="what"><h3>Well selection and QC</h3><p>Ward clustering of the well locations splits the 98 wells into 5 areas. Within an area, wells within 15 km that have at least 1,000 GR samples and share 5 or more groups are ordered along the main axis of their locations. Bad hole is flagged (CALI − BS &gt; 2 in or |DRHO| &gt; 0.15), GR spikes are replaced by the median, deviation is checked so depths are compared in TVDSS, and each well's GR P5/P95 is matched to the section mean.</p>
+        <div class="mods"><code>s01_load</code><code>s02_qc</code><code>s03_depth</code><code>s04_condition</code></div></div>
+      <div class="res"><b>5 wells</b><span>Area 1, section 34 km long; max inclination 3.7°; normalized P5 = 9.6, P95 = 73.7 API</span></div>
+    </li>
+    <li class="stratum" style="--c:var(--u-ROGALAND)">
+      <div class="core" aria-hidden="true">②</div>
+      <div class="what"><h3>Single-well interpretation and markers</h3><p>Shale volume from GR (sand &lt; 0.35, shale &gt; 0.6), electrofacies and stacking motifs, then marker candidates from GR steps and spikes. The top that every well shows, with the strongest response, becomes the datum.</p>
+        <div class="mods"><code>s05_petrophysics</code><code>s06_markers</code></div></div>
+      <div class="res"><b>VIKING Gp. top</b><span>Recognised in all 5 wells; mean marker strength 80 API</span></div>
+    </li>
+    <li class="stratum" style="--c:var(--u-SHETLAND)">
+      <div class="core" aria-hidden="true">③</div>
+      <div class="what"><h3>Cross-sections</h3><p>A structural section in TVDSS shows present-day structure; flattening on the VIKING top shows thickness at the time of deposition. Wells are scored on groups present, GR coverage, hole condition and position to pick the type well.</p>
+        <div class="mods"><code>s07_framework</code></div></div>
+      <div class="res"><b>15/9-13</b><span>Type-well score 87.3, the highest of the five</span></div>
+    </li>
+    <li class="stratum" style="--c:var(--u-CROMER)">
+      <div class="core" aria-hidden="true">④</div>
+      <div class="what"><h3>DTW correlation</h3><p>Between the framework tops ROGALAND and VIKING, dynamic time warping stretches and squeezes two GR curves to match them sample by sample, passing tops outward from the type well one well at a time (search band 30%).</p>
+        <div class="mods"><code>s08_autocorr</code></div></div>
+      <div class="res"><b>17.9 m</b><span>Mean absolute misfit of DTW tops against NPD tops (framework tops and type well excluded)</span></div>
+    </li>
+    <li class="stratum" style="--c:var(--u-VIKING)">
+      <div class="core" aria-hidden="true">⑤</div>
+      <div class="what"><h3>Quality checks</h3><p>Misfit DTW − NPD for every top; thickness changes above 40% or missing groups between neighbours are flagged; loop ties (A→B→C against A→C) test consistency.</p>
+        <div class="mods"><code>s09_validation</code></div></div>
+      <div class="res"><b>10.2 m</b><span>Mean loop-tie closure (max 31.0 m, n = 6); 15 intervals flagged for review</span></div>
+    </li>
+    <li class="stratum" style="--c:var(--u-VESTLAND)">
+      <div class="core" aria-hidden="true">⑥</div>
+      <div class="what"><h3>Export</h3><p>Tops, misfit and thickness tables are written to CSV and the figures to image files, feeding the dashboard and the slides.</p>
+        <div class="mods"><code>s10_export</code></div></div>
+      <div class="res"><b>54 tops</b><span>34 NPD reference tops and 20 DTW picks</span></div>
+    </li>
+  </ol>
+</section>
+
+
+<section class="band" id="results">
+  <div class="sec-head"><h2>Paper-style figures: ten figures and a table</h2><p>One colour scheme and type scale throughout, 174 mm two-column width, English captions in captions.md. Click a figure to enlarge it.</p></div>
+  <div class="frow"><figure style="--a:1.7408"><img src="img/fig01.webp" width="1800" height="1034" loading="lazy" alt="Fig. 1  Well locations coloured by area; (b) the five section wells." data-zoom><figcaption>Fig. 1  Well locations coloured by area; (b) the five section wells.</figcaption></figure></div>
+  <div class="frow"><figure style="--a:0.9950"><img src="img/fig04.webp" width="1800" height="1809" loading="lazy" alt="Fig. 4  Structural section in TVDSS." data-zoom><figcaption>Fig. 4  Structural section in TVDSS.</figcaption></figure><figure style="--a:0.9950"><img src="img/fig05.webp" width="1800" height="1809" loading="lazy" alt="Fig. 5  Stratigraphic section flattened on the VIKING Gp. top." data-zoom><figcaption>Fig. 5  Stratigraphic section flattened on the VIKING Gp. top.</figcaption></figure></div>
+  <div class="frow"><figure style="--a:1.5817"><img src="img/fig06.webp" width="1800" height="1138" loading="lazy" alt="Fig. 6  DTW cost matrix and matched samples, 15/9-13 to 15/9-17." data-zoom><figcaption>Fig. 6  DTW cost matrix and matched samples, 15/9-13 to 15/9-17.</figcaption></figure><figure style="--a:1.3403"><img src="img/fig07.webp" width="1800" height="1343" loading="lazy" alt="Fig. 7  DTW correlation compared with NPD tops." data-zoom><figcaption>Fig. 7  DTW correlation compared with NPD tops.</figcaption></figure></div>
+  <div class="frow"><figure style="--a:1.1659"><img src="img/fig08.webp" width="991" height="850" loading="lazy" alt="Fig. 8  Misfit by choice of type well." data-zoom><figcaption>Fig. 8  Misfit by choice of type well.</figcaption></figure><figure style="--a:1.7941"><img src="img/fig09.webp" width="1525" height="850" loading="lazy" alt="Fig. 9  Misfit per top (DTW − NPD)." data-zoom><figcaption>Fig. 9  Misfit per top (DTW − NPD).</figcaption></figure><figure style="--a:1.6155"><img src="img/fig10.webp" width="1525" height="944" loading="lazy" alt="Fig. 10  Group thickness along the section." data-zoom><figcaption>Fig. 10  Group thickness along the section.</figcaption></figure></div>
+  <div class="finding"><b>17.9 → 10.9 m</b><p>An unexpected result: the scoring rule picks 15/9-13 as the type well (misfit 17.9 m), yet starting from 16/7-5 cuts the misfit to 10.9 m. 16/7-5 sits at the centre of the section with the least bad hole (0.06%) but has two fewer groups, so the score probably over-weights group count. That is the next thing to tune.</p></div>
+  <div class="frow"><figure style="--a:0.9160"><img src="img/fig03.webp" width="1800" height="1965" loading="lazy" alt="Fig. 3  Type well 15/9-13: GR, shale volume, motifs and lithology." data-zoom><figcaption>Fig. 3  Type well 15/9-13: GR, shale volume, motifs and lithology.</figcaption></figure><figure style="--a:2.2305"><img src="img/fig02.webp" width="1800" height="807" loading="lazy" alt="Fig. 2  GR before and after two-point normalization." data-zoom><figcaption>Fig. 2  GR before and after two-point normalization.</figcaption></figure></div>
+  <div class="tbl">
+    <div class="scroll"><table class="t stack">
+      <thead><tr><th>Area</th><th class="n">Wells</th><th class="n">Usable</th><th class="n">Section</th><th class="n">Extent (km)</th><th class="n">Spacing (km)</th><th>Common groups</th></tr></thead>
+      <tbody>
+<tr class="hl"><td data-l="Area">Area 1 (Q15/16)</td><td data-l="Wells" class="n">15</td><td data-l="Usable" class="n">12</td><td data-l="Section" class="n">5</td><td data-l="Extent (km)" class="n">93.6</td><td data-l="Spacing (km)" class="n">8.6</td><td data-l="Common groups">HORDALAND, ROGALAND, SHETLAND, CROMER KNOLL</td></tr>
+<tr><td data-l="Area">Area 2 (Q16/25)</td><td data-l="Wells" class="n">10</td><td data-l="Usable" class="n">6</td><td data-l="Section" class="n">0</td><td data-l="Extent (km)" class="n">63.7</td><td data-l="Spacing (km)" class="n">4.3</td><td data-l="Common groups">HORDALAND, VIKING</td></tr>
+<tr><td data-l="Area">Area 3 (Q25)</td><td data-l="Wells" class="n">14</td><td data-l="Usable" class="n">13</td><td data-l="Section" class="n">0</td><td data-l="Extent (km)" class="n">57.9</td><td data-l="Spacing (km)" class="n">8.1</td><td data-l="Common groups">HORDALAND, ROGALAND, SHETLAND, CROMER KNOLL, VIKING, VESTLAND, DUNLIN</td></tr>
+<tr><td data-l="Area">Area 4 (Q31/35)</td><td data-l="Wells" class="n">37</td><td data-l="Usable" class="n">27</td><td data-l="Section" class="n">0</td><td data-l="Extent (km)" class="n">149.1</td><td data-l="Spacing (km)" class="n">7.9</td><td data-l="Common groups">SHETLAND, VIKING</td></tr>
+<tr><td data-l="Area">Area 5 (Q33/34)</td><td data-l="Wells" class="n">22</td><td data-l="Usable" class="n">15</td><td data-l="Section" class="n">0</td><td data-l="Extent (km)" class="n">124.5</td><td data-l="Spacing (km)" class="n">7.7</td><td data-l="Common groups">SHETLAND, CROMER KNOLL, DUNLIN</td></tr>
+      </tbody>
+    </table></div>
+    <p>Table 1  Well areas from Ward hierarchical clustering, numbered from south to north. Usable wells have more than 1,000 GR samples and at least 5 groups; extent is the largest well-to-well distance; spacing is the median nearest-neighbour distance; common groups occur in at least 75% of the wells of an area.</p>
+  </div>
+</section>
+
+<section class="band alt" id="dashboard">
+  <div class="sec-head"><h2>A Dash dashboard: one dataset, five views</h2><p>Built in dashboard_3d.ipynb, with the correlation tab split into eight cells (1-13-1 to 1-13-8). Pick a well and logs at the top and every tab updates; the correlation tab lets you choose section wells, datum, type well and GR cut-off, then reruns the whole workflow. Interface labels are in Traditional Chinese.</p></div>
+  <div class="frow"><figure style="--a:1.6000"><img src="img/dash_corr_top.webp" width="1600" height="1000" loading="lazy" alt="Correlation tab: section settings and four key numbers on top, six sub-pages for the six steps below (shown: well selection and QC)." data-zoom><figcaption>Correlation tab: section settings and four key numbers on top, six sub-pages for the six steps below (shown: well selection and QC).</figcaption></figure></div>
+  <div class="frow"><figure style="--a:1.6000"><img src="img/dash_single.webp" width="1600" height="1000" loading="lazy" alt="Single well: log tracks and a cross-plot coloured by lithology or group." data-zoom><figcaption>Single well: log tracks and a cross-plot coloured by lithology or group.</figcaption></figure><figure style="--a:1.6000"><img src="img/dash_3dmap.webp" width="1600" height="1000" loading="lazy" alt="3D well map: lithology columns of all 98 wells." data-zoom><figcaption>3D well map: lithology columns of all 98 wells.</figcaption></figure><figure style="--a:1.6000"><img src="img/dash_corr_section_top.webp" width="1600" height="1000" loading="lazy" alt="Cross-sections: structural, flattened and DTW modes." data-zoom><figcaption>Cross-sections: structural, flattened and DTW modes.</figcaption></figure></div>
+</section>
+
+<section class="band" id="deck">
+  <div class="sec-head"><h2>Interactive slides: 18 teaching slides in one HTML file</h2><p>Generated by build_slides.py from the same code, so every number and chart matches the dashboard and updates on a rerun. Arrow keys turn pages, O opens the contents, F goes full screen, and the overview links to each step. The slides come in English and Traditional Chinese.</p></div>
+  <div class="slides" id="slides" tabindex="0" aria-label="Interactive slides: 18 teaching slides in one HTML file">
+<figure><img src="img/deck_en_cover.webp" width="1600" height="900" loading="lazy" alt="Cover" data-zoom><figcaption>1　Cover</figcaption></figure><figure><img src="img/deck_en_flow.webp" width="1600" height="900" loading="lazy" alt="Workflow overview with links to each step" data-zoom><figcaption>2　Workflow overview with links to each step</figcaption></figure><figure><img src="img/deck_en_areas.webp" width="1600" height="900" loading="lazy" alt="Well areas: map and statistics" data-zoom><figcaption>3　Well areas: map and statistics</figcaption></figure><figure><img src="img/deck_en_interp.webp" width="1600" height="900" loading="lazy" alt="Single-well interpretation" data-zoom><figcaption>4　Single-well interpretation</figcaption></figure><figure><img src="img/deck_en_dtw.webp" width="1600" height="900" loading="lazy" alt="DTW correlation result" data-zoom><figcaption>5　DTW correlation result</figcaption></figure><figure><img src="img/deck_en_output.webp" width="1600" height="900" loading="lazy" alt="Results: tops table and dashboard" data-zoom><figcaption>6　Results: tops table and dashboard</figcaption></figure>  </div>
+  <div class="ctrl"><a class="open" href="slides-en.html">Open the slides →</a><span id="cnt">1 / 6</span><button type="button" id="prev">Previous</button><button type="button" id="next">Next</button></div>
+</section>
+
+<section class="band alt" id="ml">
+  <div class="sec-head"><h2>Extension: predicting lithology with XGBoost</h2><p>11 features (nine logs, depth and group) predict 12 lithology classes. 20 wells are held out of training entirely, so the score measures performance on wells the model has never seen.</p></div>
+  <div class="ml">
+    <div>
+      <div class="bar"><span>Accuracy on test wells</span><i style="width:73.9%"></i><em>73.9%</em></div>
+      <div class="bar base"><span>Always guess shale (baseline)</span><i style="width:64.4%"></i><em>64.4%</em></div>
+      <div class="facts"><div><span>Weighted F1</span><b>0.71</b></div><div><span>Training samples</span><b>307,207</b></div><div><span>Test samples</span><b>248,964</b></div><div><span>Training time</span><b>97 s</b></div></div>
+      <h3>Feature importance (gain): group and GR matter most</h3>
+<div class="bar"><span>Group</span><i style="width:100.0%"></i><em>43.7</em></div>
+<div class="bar"><span>GR</span><i style="width:59.3%"></i><em>25.9</em></div>
+<div class="bar base"><span>NPHI</span><i style="width:38.8%"></i><em>16.9</em></div>
+<div class="bar base"><span>DTC</span><i style="width:34.0%"></i><em>14.9</em></div>
+<div class="bar base"><span>Depth (MD)</span><i style="width:30.9%"></i><em>13.5</em></div>
+<div class="bar base"><span>RDEP</span><i style="width:25.7%"></i><em>11.2</em></div>
+<div class="bar base"><span>CALI</span><i style="width:24.6%"></i><em>10.7</em></div>
+<div class="bar base"><span>RHOB</span><i style="width:24.3%"></i><em>10.6</em></div>
+<div class="bar base"><span>SP</span><i style="width:24.1%"></i><em>10.5</em></div>
+<div class="bar base"><span>RMED</span><i style="width:22.5%"></i><em>9.8</em></div>
+<div class="bar base"><span>PEF</span><i style="width:20.4%"></i><em>8.9</em></div>
+    </div>
+    <div>
+      <figure class="big" style="margin-top:0"><img src="img/dash_xgb.webp" width="1600" height="1000" loading="lazy" alt="Dashboard lithology tab: actual against predicted lithology, confusion matrix." data-zoom><figcaption>Dashboard lithology tab: actual against predicted lithology, confusion matrix.</figcaption></figure>
+      <p class="note">Shale is recalled 94% of the time, but 62% of interbedded sandstone/shale is called shale. Mixed lithologies are the hard part, which is why the next step adds window features (how the logs change over a few metres).</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="tools">
+  <h2>Tools and project layout</h2>
+  <div class="two">
+    <div class="scroll"><table class="t tools"><tbody>
+<tr><td>Python · pandas · NumPy</td><td>loading, QC, depth conversion, statistics</td></tr>
+<tr><td>SciPy</td><td>Ward clustering of well locations</td></tr>
+<tr><td>Plotly · Dash</td><td>dashboard and slide charts</td></tr>
+<tr><td>ipywidgets · Jupyter</td><td>notebook dashboard and step-by-step tutorial</td></tr>
+<tr><td>XGBoost · scikit-learn</td><td>lithology model and evaluation</td></tr>
+<tr><td>Jinja2</td><td>slides and this page from templates</td></tr>
+<tr><td>Microsoft Edge (headless)</td><td>PDF, 300 dpi PNG and screenshot export</td></tr>
+    </tbody></table></div>
+    <pre>Force 2020/
+├─ wellcorr/  <span class="c">s01_load … s10_export, pipeline, dashboard</span>
+├─ FORCE2020_correlation_workflow.ipynb  <span class="c">step-by-step tutorial</span>
+├─ dashboard_3d.ipynb  <span class="c">Dash dashboard</span>
+├─ XGBoost岩性預測_建模流程.ipynb  <span class="c">lithology model</span>
+├─ build_slides.py  <span class="c">→ interactive slides</span>
+├─ build_paper_figures.py  <span class="c">→ paper_figures/</span>
+├─ build_portfolio.py  <span class="c">→ this page</span>
+└─ train.csv  <span class="c">FORCE 2020 well logs</span>
+</pre>
+  </div>
+</section>
+</main>
+
+<footer class="band foot">
+  <p>Data: the public Norwegian North Sea well logs of the FORCE 2020 machine learning competition (train.csv). NPD group tops serve as the reference for measuring the misfit of automatic correlation. Every image on this page is produced by the project code. <a href="https://github.com/bolgebrygg/Force-2020-Machine-Learning-competition">Dataset on GitHub</a> · <a href="https://github.com/cdcd1203/force2020-well-correlation">Project source code on GitHub</a></p>
+</footer>
+
+<dialog id="lb"><img alt=""><div class="lbbar"><span></span><button type="button">Close</button></div></dialog>
+
+<script type="application/json" id="hero">{"datum":"VIKING","top":-640,"bot":90,"step":2,"cut":75.0,"wells":[{"name":"16/7-4","type":false,"z":[-660,-658,-656,-654,-652,-650,-648,-646,-644,-642,-640,-638,-636,-634,-632,-630,-628,-626,-624,-622,-620,-618,-616,-614,-612,-610,-608,-606,-604,-602,-600,-598,-596,-594,-592,-590,-588,-586,-584,-582,-580,-578,-576,-574,-572,-570,-568,-566,-564,-562,-560,-558,-556,-554,-552,-550,-548,-546,-544,-542,-540,-538,-536,-534,-532,-530,-528,-526,-524,-522,-520,-518,-516,-514,-512,-510,-508,-506,-504,-502,-500,-498,-496,-494,-492,-490,-488,-486,-484,-482,-480,-478,-476,-474,-472,-470,-468,-466,-464,-462,-460,-458,-456,-454,-452,-450,-448,-446,-444,-442,-440,-438,-436,-434,-432,-430,-428,-426,-424,-422,-420,-418,-416,-414,-412,-410,-408,-406,-404,-402,-400,-398,-396,-394,-392,-390,-388,-386,-384,-382,-380,-378,-376,-374,-372,-370,-368,-366,-364,-362,-360,-358,-356,-354,-352,-350,-348,-346,-344,-342,-340,-338,-336,-334,-332,-330,-328,-326,-324,-322,-320,-318,-316,-314,-312,-310,-308,-306,-304,-302,-300,-298,-296,-294,-292,-290,-288,-286,-284,-282,-280,-278,-276,-274,-272,-270,-268,-266,-264,-262,-260,-258,-256,-254,-252,-250,-248,-246,-244,-242,-240,-238,-236,-234,-232,-230,-228,-226,-224,-222,-220,-218,-216,-214,-212,-210,-208,-206,-204,-202,-200,-198,-196,-194,-192,-190,-188,-186,-184,-182,-180,-178,-176,-174,-172,-170,-168,-166,-164,-162,-160,-158,-156,-154,-152,-150,-148,-146,-144,-142,-140,-138,-136,-134,-132,-130,-128,-126,-124,-122,-120,-118,-116,-114,-112,-110,-108,-106,-104,-102,-100,-98,-96,-94,-92,-90,-88,-86,-84,-82,-80,-78,-76,-74,-72,-70,-68,-66,-64,-62,-60,-58,-56,-54,-52,-50,-48,-46,-44,-42,-40,-38,-36,-34,-32,-30,-28,-26,-24,-22,-20,-18,-16,-14,-12,-10,-8,-6,-4,-2,0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,30,32,34,36,38,40,42,44,46,48,50,52,54,56,58,60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110],"gr":[92.4,91.3,91.9,93.7,97.2,103.1,100.6,99.8,97.5,98.4,103.3,111.1,104.8,102.8,95.1,97.5,75.8,65.2,73.0,69.6,68.6,74.9,63.9,73.6,74.5,68.3,70.2,73.1,63.2,66.5,74.8,76.0,68.2,70.2,82.4,79.7,83.8,79.6,73.8,69.6,60.1,57.3,63.9,63.2,59.5,62.0,66.0,72.2,68.8,61.4,60.1,68.2,66.5,66.4,54.6,51.5,51.9,51.7,50.8,52.2,51.9,51.2,56.6,56.9,65.7,68.0,65.3,70.7,73.8,75.0,76.7,79.2,77.9,74.0,71.0,78.3,77.5,80.8,75.6,75.5,77.1,71.6,80.4,70.2,69.7,71.9,69.6,65.5,71.2,70.1,59.8,66.0,69.1,67.7,63.4,80.5,97.0,69.7,66.7,64.1,64.4,50.5,46.6,53.7,53.8,47.9,49.4,47.7,48.6,43.1,40.3,36.7,38.7,38.5,38.1,49.9,52.7,45.8,48.6,76.9,72.2,71.1,75.4,63.5,58.4,67.1,86.1,65.4,65.9,56.0,63.5,69.2,61.1,67.8,76.6,69.1,66.3,64.0,58.7,58.5,53.5,55.6,68.9,65.3,68.1,59.2,59.0,64.8,60.9,65.4,61.3,59.4,60.9,59.7,59.3,56.2,59.6,56.1,54.3,64.4,69.0,69.4,75.8,72.4,75.8,81.2,70.7,67.5,78.0,72.5,69.9,71.5,57.3,58.9,54.5,59.0,64.8,63.0,61.9,68.8,60.4,51.2,52.1,51.4,48.8,17.6,15.3,13.9,12.6,15.5,14.6,12.3,11.5,15.5,15.9,14.3,14.8,12.9,15.5,13.1,14.1,13.0,12.4,12.2,12.7,10.6,9.1,10.3,11.2,9.5,12.0,11.6,11.2,11.7,10.6,9.5,9.4,9.8,9.6,10.1,9.8,11.3,9.3,10.3,11.8,9.9,10.4,11.1,10.3,11.3,10.3,9.2,10.3,11.2,11.5,11.9,11.2,10.9,11.5,15.0,12.8,13.4,14.5,14.1,13.3,12.7,12.3,15.1,11.9,14.2,12.5,14.2,13.5,14.1,13.8,10.6,8.8,11.8,11.3,11.7,12.5,12.1,10.9,10.8,12.0,11.5,7.9,9.4,10.6,12.1,11.5,10.0,10.8,11.5,9.4,16.5,12.8,13.7,13.2,14.7,16.2,14.0,16.5,18.1,16.5,13.0,12.9,15.9,19.7,20.9,16.8,13.3,18.8,21.7,19.3,17.3,26.4,21.8,17.7,13.0,13.3,23.6,26.9,38.7,31.7,43.3,45.0,56.5,42.6,48.2,37.3,36.4,50.7,48.5,53.8,58.9,55.5,57.6,64.9,59.1,55.9,58.4,58.6,60.4,60.4,61.5,62.4,54.2,56.1,67.6,106.2,68.9,57.4,55.8,54.2,44.9,50.3,56.9,67.0,60.6,56.0,59.2,65.3,66.2,71.2,67.7,54.3,70.4,59.0,55.9,51.5,56.2,52.8,48.9,52.7,56.6,60.6,44.2,53.9,46.2,46.2,46.9,43.9,39.6,41.3,72.0,44.0,45.6,45.4,55.5,43.9,51.4,47.9,37.9,38.1,37.5,33.1,52.2,45.0,40.5,33.0,39.8,51.4,58.6,57.1,41.2],"tops":[["HORDALAND",-1275.6],["ROGALAND",-467.9],["SHETLAND",-291.0],["CROMER KNOLL",-27.0],["VIKING",0.0],["HEGRE",0.9]],"km":null},{"name":"15/9-15","type":false,"z":[-660,-658,-656,-654,-652,-650,-648,-646,-644,-642,-640,-638,-636,-634,-632,-630,-628,-626,-624,-622,-620,-618,-616,-614,-612,-610,-608,-606,-604,-602,-600,-598,-596,-594,-592,-590,-588,-586,-584,-582,-580,-578,-576,-574,-572,-570,-568,-566,-564,-562,-560,-558,-556,-554,-552,-550,-548,-546,-544,-542,-540,-538,-536,-534,-532,-530,-528,-526,-516,-514,-512,-510,-508,-506,-504,-502,-500,-498,-496,-494,-492,-490,-488,-486,-484,-482,-480,-478,-476,-474,-472,-470,-468,-466,-464,-462,-460,-458,-456,-454,-452,-450,-448,-446,-444,-442,-440,-438,-436,-434,-432,-430,-428,-426,-424,-422,-420,-418,-416,-414,-412,-410,-408,-406,-404,-402,-400,-398,-396,-394,-392,-390,-388,-386,-384,-382,-380,-378,-376,-374,-372,-370,-368,-366,-364,-362,-360,-358,-356,-354,-352,-350,-348,-346,-344,-342,-340,-338,-336,-334,-332,-330,-328,-326,-324,-322,-320,-318,-316,-314,-312,-310,-308,-306,-304,-302,-300,-298,-296,-294,-292,-290,-288,-286,-284,-282,-280,-278,-276,-274,-272,-270,-268,-266,-264,-262,-260,-258,-256,-254,-252,-250,-248,-246,-244,-242,-240,-238,-236,-234,-232,-230,-228,-226,-224,-222,-220,-218,-216,-214,-212,-210,-208,-206,-204,-202,-200,-198,-196,-194,-192,-190,-188,-186,-184,-182,-180,-178,-176,-174,-172,-170,-168,-166,-164,-162,-160,-158,-156,-154,-152,-150,-148,-146,-144,-142,-140,-138,-136,-128,-126,-124,-122,-120,-118,-116,-114,-112,-110,-108,-106,-104,-102,-100,-98,-96,-94,-92,-90,-88,-86,-84,-82,-80,-78,-76,-74,-72,-70,-68,-66,-64,-62,-60,-58,-56,-54,-52,-50,-48,-46,-44,-42,-40,-38,-36,-34,-32,-30,-28,-26,-24,-22,-20,-18,-16,-14,-12,-10,-8,-6,-4,-2,0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,30,32,34,36,38,40,42,44,46,48,50,52,54,56,58,60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110],"gr":[38.5,40.0,37.3,36.8,37.5,33.5,34.2,37.5,39.6,37.3,34.2,31.5,32.8,33.3,32.3,32.6,32.5,31.7,33.0,31.4,33.0,36.1,35.8,37.3,40.3,49.7,48.2,48.6,48.2,47.5,48.1,42.4,45.2,44.3,43.3,40.9,40.8,44.2,46.1,48.4,56.0,54.7,49.5,56.7,45.1,45.7,44.9,48.3,47.6,44.2,42.2,45.5,44.0,43.0,38.1,39.0,40.6,42.7,51.7,43.0,47.6,42.8,40.9,44.0,38.3,44.6,38.8,26.3,30.8,34.2,37.1,61.8,56.6,60.4,51.2,55.2,55.1,54.3,54.1,50.6,56.4,50.8,50.4,48.3,45.4,44.7,44.7,52.3,52.0,51.1,51.7,55.6,56.5,48.3,41.6,49.2,44.8,53.1,54.1,58.6,60.0,62.8,62.4,56.3,56.3,58.8,60.3,65.6,64.3,60.0,62.5,58.6,67.7,76.4,77.4,75.1,87.2,56.7,54.2,54.1,55.2,55.3,53.5,50.6,49.1,49.8,48.9,50.5,51.3,52.0,48.2,47.4,42.7,41.0,38.3,40.5,41.4,41.2,47.3,40.7,38.1,39.0,42.6,46.0,35.3,32.5,38.7,40.8,42.7,42.5,47.5,48.2,47.6,44.1,43.2,46.6,42.8,42.8,43.5,37.5,14.0,13.9,13.8,12.0,11.0,11.5,12.1,11.7,13.2,14.0,13.7,12.7,12.2,12.5,12.5,12.9,12.6,14.4,11.1,9.7,10.2,10.1,9.8,10.2,9.6,9.4,10.6,10.2,10.8,10.2,10.6,11.0,10.4,9.9,9.9,10.0,10.2,10.2,10.5,10.5,11.0,11.1,10.9,11.7,11.6,12.1,11.4,12.4,11.5,12.4,12.2,11.4,11.6,9.9,11.9,10.7,11.6,11.3,11.5,11.6,12.0,10.8,11.6,11.1,11.4,10.5,10.7,9.3,10.0,10.0,10.1,10.8,10.2,10.2,10.8,10.7,10.7,10.7,10.9,11.3,10.7,10.0,10.0,10.1,9.4,8.9,9.0,9.8,9.9,9.9,9.1,10.5,9.2,9.0,12.9,11.3,12.3,12.6,11.8,14.3,13.3,12.1,12.5,13.6,14.1,12.0,12.4,11.3,12.5,13.1,12.8,15.2,12.5,12.8,13.9,12.1,11.2,12.4,17.3,15.2,17.4,13.4,10.6,12.2,20.5,26.5,28.8,21.8,30.1,30.9,34.0,24.0,29.5,25.3,24.6,22.0,24.3,29.0,27.7,27.0,23.7,31.6,31.5,38.4,35.2,35.2,38.3,25.6,27.6,21.8,26.2,27.3,28.3,29.8,37.6,37.5,40.4,19.1,23.6,25.4,35.0,36.0,38.9,169.1,204.6,490.1,89.1,71.6,78.0,73.7,68.3,80.1,74.9,76.1,73.5,72.8,73.5,67.8,70.0,71.3,68.0,69.0,72.1,73.1,76.3,68.8,67.7,66.0,65.1,66.1,61.9,59.5,53.5,51.8,49.1,49.3,44.3,46.2,32.3,18.5,19.7,16.8,14.1,18.8,16.7,18.3,19.6,20.9,18.1,18.4,19.6,23.6,21.8,21.4,30.3,26.7,26.1,25.6,38.7],"tops":[["NORDLAND",-2265.5],["HORDALAND",-1621.7],["ROGALAND",-543.0],["SHETLAND",-333.0],["CROMER KNOLL",-32.1],["VIKING",0.0],["HEGRE",69.9]],"km":6.3},{"name":"16/7-5","type":false,"z":[-660,-658,-656,-654,-652,-650,-648,-646,-644,-642,-640,-638,-636,-634,-632,-630,-628,-626,-624,-622,-620,-618,-616,-614,-612,-610,-608,-606,-604,-602,-600,-598,-596,-594,-592,-590,-588,-586,-584,-582,-580,-578,-576,-574,-572,-570,-568,-566,-564,-562,-560,-558,-556,-554,-552,-550,-548,-546,-544,-542,-540,-538,-536,-534,-532,-530,-528,-526,-524,-522,-520,-518,-516,-514,-512,-510,-508,-506,-504,-502,-500,-498,-496,-494,-492,-490,-488,-486,-484,-482,-480,-478,-476,-474,-472,-470,-468,-466,-464,-462,-460,-458,-456,-454,-452,-450,-448,-446,-444,-442,-440,-438,-436,-434,-432,-430,-428,-426,-424,-422,-420,-418,-416,-414,-412,-410,-408,-406,-404,-402,-400,-398,-396,-394,-392,-390,-388,-386,-384,-382,-380,-378,-376,-374,-372,-370,-368,-366,-364,-362,-360,-358,-356,-354,-352,-350,-348,-346,-344,-342,-340,-338,-336,-334,-332,-330,-328,-326,-324,-322,-320,-318,-316,-314,-312,-310,-308,-306,-304,-302,-300,-298,-296,-294,-292,-290,-288,-286,-284,-282,-200,-198,-196,-194,-192,-190,-188,-186,-184,-182,-180,-178,-176,-174,-172,-170,-168,-166,-164,-162,-160,-158,-156,-154,-152,-150,-148,-146,-144,-142,-140,-138,-136,-134,-132,-130,-128,-126,-124,-122,-120,-118,-116,-114,-112,-110,-108,-106,-104,-102,-100,-98,-96,-94,-92,-90,-88,-86,-84,-82,-80,-78,-76,-74,-72,-70,-68,-66,-64,-62,-60,-58,-56,-54,-52,-50,-48,-46,-44,-42,-40,-38,-36,-34,-32,-30,-28,-26,-24,-22,-20,-18,-16,-14,-12,-10,-8,-6,-4,-2,0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,30,32,34,36,38,40,42,44,46,48,50,52,54,56,58,60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110],"gr":[61.1,57.6,63.7,58.4,60.0,58.4,58.3,57.7,57.0,58.0,55.2,53.0,53.4,57.1,55.9,53.8,52.7,54.8,51.8,54.5,51.6,50.9,60.2,59.2,56.0,53.4,54.3,51.4,47.1,50.7,47.5,46.5,50.8,49.6,45.3,42.9,46.1,46.0,50.5,52.9,54.1,53.4,55.3,53.2,49.4,54.2,56.1,60.9,58.3,65.0,63.9,68.9,65.3,66.8,61.1,64.0,64.1,74.0,60.3,47.9,50.4,49.5,48.8,44.6,46.8,56.7,54.7,59.3,59.9,59.8,55.8,93.4,80.8,64.3,58.2,56.4,50.6,47.1,52.3,50.7,53.8,46.7,48.3,53.7,43.0,52.9,53.1,46.0,52.2,49.8,47.9,40.0,39.6,37.4,36.2,39.7,36.0,39.0,49.2,52.4,51.0,42.6,56.1,72.0,68.0,62.4,64.5,69.9,58.5,71.5,82.7,60.6,63.2,66.3,71.3,62.6,69.7,67.7,69.6,75.6,61.1,61.6,68.9,75.7,70.3,70.3,69.6,62.0,59.9,61.1,57.1,57.4,59.7,64.3,59.6,59.6,53.0,58.8,55.7,49.9,53.0,55.9,46.5,53.1,44.3,48.3,48.2,56.1,58.3,57.9,54.8,56.9,52.2,53.1,61.9,68.0,64.2,65.4,66.6,70.8,71.4,70.7,70.1,68.4,65.5,64.6,58.2,51.2,49.7,48.0,46.6,54.6,55.4,56.2,54.8,51.4,55.0,55.3,56.8,52.1,39.3,43.0,45.7,44.5,46.1,53.1,43.9,46.9,39.8,39.4,11.1,9.8,10.5,12.1,12.9,12.6,11.9,13.0,14.0,12.1,10.5,9.8,11.3,11.6,13.1,12.6,12.7,11.5,11.2,9.0,9.0,6.5,8.1,9.1,8.1,8.6,9.1,8.5,8.5,8.4,8.2,8.7,6.9,7.0,8.8,9.4,8.0,11.6,11.7,11.0,11.9,11.3,11.3,13.4,12.2,13.3,12.6,10.3,23.3,20.2,18.1,23.6,16.5,20.2,15.9,14.9,16.3,13.6,14.1,15.8,14.8,19.8,18.5,12.5,16.4,24.4,24.0,18.8,23.3,12.9,10.5,28.2,38.1,46.7,44.5,35.3,45.0,49.0,53.5,62.5,57.7,56.7,60.5,66.8,62.6,63.1,75.4,66.3,48.1,44.9,34.1,43.9,51.2,63.6,73.3,45.5,46.4,44.1,42.0,76.7,95.1,48.0,34.3,35.7,37.7,27.2,39.6,49.3,34.2,32.6,34.4,48.7,26.0,28.5,35.0,37.1,42.1,36.0,36.4,41.2,32.4,33.9,45.7,48.3,47.5,41.3,62.8,43.8,49.6,51.0,53.9,58.8,59.6,81.0,51.3,41.5,57.9,62.0,50.2,60.1,64.0,64.7,53.7,55.8,46.1,51.6,43.6,47.6,46.5,38.6,38.7,43.3,49.8,33.3,50.1,57.1],"tops":[["NORDLAND",-2146.4],["HORDALAND",-1577.8],["ROGALAND",-517.8],["SHETLAND",-282.9],["CROMER KNOLL",-24.9],["VIKING",0.0]],"km":10.9},{"name":"15/9-13","type":true,"z":[-660,-658,-656,-654,-652,-650,-648,-646,-644,-642,-640,-638,-636,-634,-632,-630,-628,-626,-624,-622,-620,-618,-616,-614,-612,-610,-608,-606,-604,-602,-600,-598,-596,-594,-592,-590,-588,-586,-584,-582,-580,-578,-576,-574,-572,-570,-568,-566,-564,-562,-560,-558,-556,-554,-552,-550,-548,-546,-544,-542,-540,-538,-536,-534,-532,-530,-528,-526,-524,-522,-520,-518,-516,-514,-512,-510,-508,-506,-504,-502,-500,-498,-496,-494,-492,-490,-488,-486,-484,-482,-480,-478,-476,-474,-472,-470,-468,-466,-464,-462,-460,-458,-456,-454,-452,-450,-448,-446,-444,-442,-440,-438,-436,-434,-432,-430,-428,-426,-424,-422,-420,-418,-416,-414,-412,-410,-408,-406,-404,-402,-400,-398,-396,-394,-392,-390,-388,-386,-384,-382,-380,-378,-376,-374,-372,-370,-368,-366,-364,-362,-360,-358,-356,-354,-352,-350,-348,-346,-344,-342,-340,-338,-336,-334,-332,-330,-328,-326,-324,-322,-320,-318,-316,-314,-312,-310,-308,-306,-304,-302,-300,-298,-296,-294,-292,-290,-288,-286,-284,-282,-280,-278,-276,-274,-272,-270,-268,-266,-264,-262,-260,-258,-256,-254,-252,-250,-248,-246,-244,-242,-240,-238,-236,-234,-232,-230,-228,-226,-224,-222,-220,-218,-216,-214,-212,-210,-208,-206,-204,-202,-200,-198,-196,-194,-192,-190,-188,-186,-184,-182,-180,-178,-176,-174,-172,-170,-168,-166,-164,-162,-160,-158,-156,-154,-152,-150,-148,-146,-144,-142,-140,-138,-136,-134,-132,-130,-128,-126,-124,-122,-120,-118,-116,-114,-112,-110,-108,-106,-104,-102,-100,-98,-96,-94,-92,-90,-88,-86,-84,-82,-80,-78,-76,-74,-72,-70,-68,-66,-64,-62,-60,-58,-56,-54,-52,-50,-48,-46,-44,-42,-40,-38,-36,-34,-32,-30,-28,-26,-24,-22,-20,-18,-16,-14,-12,-10,-8,-6,-4,-2,0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,30,32,34,36,38,40,42,44,46,48,50,52,54,56,58,60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110],"gr":[33.4,34.8,37.5,38.0,42.1,41.7,41.9,44.5,43.2,48.8,36.2,51.3,52.2,56.0,60.3,47.2,52.6,46.6,44.8,51.4,49.9,54.6,47.4,52.3,51.7,50.6,48.9,50.3,46.7,41.5,52.9,53.3,53.9,48.4,43.4,42.7,37.9,36.9,39.8,45.0,44.5,44.9,46.4,44.0,41.1,41.7,46.0,46.1,44.8,40.9,50.5,36.8,44.3,38.0,40.1,38.6,39.3,41.8,37.9,42.0,35.1,43.9,47.7,40.5,41.0,45.2,39.4,40.4,39.8,44.5,38.3,49.1,45.7,38.7,32.3,32.5,29.5,31.6,32.7,55.4,29.9,40.9,56.7,64.4,60.5,56.7,60.3,68.9,58.2,56.8,52.9,58.0,48.9,50.3,45.9,54.3,51.8,49.1,50.8,55.8,50.8,51.3,46.6,43.9,47.3,52.8,56.6,63.1,61.1,63.4,61.8,60.4,55.3,58.0,60.1,65.7,60.1,76.0,62.6,64.6,60.9,65.8,69.2,69.1,69.8,47.0,41.9,43.3,36.6,33.3,34.3,38.5,36.1,40.3,47.7,39.2,42.4,38.9,38.9,38.2,36.0,40.4,34.2,42.2,35.4,37.4,38.5,38.2,31.5,33.8,35.7,43.5,37.7,46.7,39.5,32.8,39.6,40.8,30.7,30.9,27.2,35.8,37.5,34.4,29.6,27.1,28.3,28.8,30.5,28.9,29.5,28.0,26.8,27.2,28.8,33.4,29.7,33.2,32.5,33.6,10.0,10.4,8.4,9.3,10.5,10.8,10.1,11.4,9.5,10.6,9.7,8.8,8.0,9.0,10.1,10.8,11.6,9.3,9.8,10.5,9.1,10.0,12.2,10.3,9.0,10.4,12.9,8.8,10.3,9.3,10.9,9.9,10.8,9.5,10.2,11.8,12.9,11.6,15.2,14.0,14.8,13.5,13.7,14.6,12.2,12.3,15.2,13.1,12.1,10.9,13.3,11.9,10.8,11.6,12.5,12.8,13.2,12.3,12.4,10.6,13.7,13.7,11.0,12.2,11.5,11.8,10.9,10.9,13.1,10.6,10.7,11.0,10.5,12.6,12.8,12.9,14.1,16.8,13.8,12.7,14.5,16.1,14.5,16.8,17.4,30.5,29.9,32.4,40.5,40.3,41.9,37.3,15.8,16.1,16.1,15.8,16.5,15.9,15.4,16.8,16.0,17.6,16.2,16.2,15.6,23.2,13.5,27.8,34.7,38.7,30.9,27.6,31.7,32.8,33.2,38.9,39.9,41.5,31.1,27.1,30.4,40.4,38.6,37.0,34.0,48.0,46.0,50.0,55.0,41.6,48.4,56.1,40.4,47.9,28.5,30.2,39.0,44.2,42.7,37.6,36.6,74.9,39.4,33.3,50.5,52.5,53.1,63.8,65.0,57.3,117.4,128.9,134.5,207.5,202.0,205.4,189.9,197.4,209.0,192.8,214.4,131.5,27.4,25.2,60.9,62.5,45.8,47.6,29.6,35.0,38.7,63.2,65.0,41.8,45.9,73.6,82.8,77.5,79.0,87.2,82.4,85.5,73.6,79.1,79.2,80.7,90.2,84.2,77.9,38.7,75.3,83.9,80.3,79.8,77.9,83.9,86.9,81.7,79.7,78.6,84.3,83.4,84.1,80.7,84.1,82.3],"tops":[["NORDLAND",-2246.2],["HORDALAND",-1597.6],["ROGALAND",-542.8],["SHETLAND",-300.9],["CROMER KNOLL",-67.0],["VIKING",0.0],["VESTLAND",22.9],["ZECHSTEIN",514.6]],"km":9.0},{"name":"15/9-17","type":false,"z":[-660,-658,-656,-654,-652,-650,-648,-646,-644,-642,-640,-638,-636,-634,-632,-630,-628,-626,-624,-622,-620,-618,-616,-614,-612,-610,-608,-606,-604,-602,-600,-598,-596,-594,-592,-590,-588,-586,-584,-582,-580,-578,-576,-574,-572,-570,-568,-566,-564,-562,-560,-558,-556,-554,-552,-550,-548,-546,-544,-542,-540,-538,-536,-534,-532,-530,-528,-526,-524,-522,-520,-518,-516,-514,-512,-510,-508,-506,-504,-502,-500,-498,-496,-494,-492,-490,-488,-486,-484,-482,-480,-478,-476,-474,-472,-470,-468,-466,-464,-462,-460,-458,-456,-454,-452,-450,-448,-446,-444,-442,-440,-438,-436,-434,-432,-430,-428,-426,-424,-422,-420,-418,-416,-414,-412,-410,-408,-406,-404,-402,-400,-398,-396,-394,-392,-390,-388,-386,-384,-382,-380,-378,-376,-374,-372,-370,-368,-366,-364,-362,-360,-358,-356,-354,-352,-350,-348,-346,-344,-342,-340,-338,-336,-334,-332,-330,-328,-326,-324,-322,-320,-318,-316,-314,-312,-310,-308,-306,-304,-302,-300,-298,-296,-294,-292,-290,-288,-286,-284,-282,-280,-278,-276,-274,-272,-270,-268,-266,-264,-262,-260,-258,-256,-254,-252,-250,-248,-246,-244,-242,-240,-238,-236,-234,-232,-230,-228,-226,-224,-222,-220,-218,-216,-214,-212,-210,-208,-206,-204,-202,-200,-198,-196,-194,-192,-190,-188,-186,-184,-182,-180,-178,-176,-174,-172,-170,-168,-166,-164,-162,-160,-158,-156,-154,-152,-150,-148,-146,-144,-142,-140,-138,-136,-134,-132,-130,-128,-126,-124,-122,-120,-118,-116,-114,-112,-110,-108,-106,-104,-102,-100,-98,-96,-94,-92,-90,-88,-86,-84,-82,-80,-78,-76,-74,-72,-70,-68,-66,-64,-62,-60,-58,-56,-54,-52,-50,-48,-46,-44,-42,-40,-38,-36,-34,-32,-30,-28,-26,-24,-22,-20,-18,-16,-14,-12,-10,-8,-6,-4,-2,0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,30,32,34,36,38,40,42,44,46,48,50,52,54,56,58,60,62,64,66,68,70,72,74,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110],"gr":[54.2,53.3,48.6,47.6,49.7,48.7,48.0,51.5,44.3,45.0,48.7,45.1,50.4,50.2,50.9,48.6,50.7,51.2,55.0,62.7,64.0,68.6,74.4,74.9,74.6,71.7,75.4,64.5,62.2,62.3,53.7,57.6,57.9,56.3,56.1,58.3,54.7,58.9,66.6,59.3,62.6,70.8,80.9,66.1,56.3,59.4,48.2,49.6,49.7,51.1,51.8,54.8,51.6,46.4,49.3,50.5,40.4,54.4,54.3,57.4,48.6,48.2,55.9,65.4,64.3,68.5,70.0,60.4,70.3,70.3,56.0,62.3,65.0,71.5,97.0,118.4,92.7,68.6,73.4,62.4,55.9,54.0,46.2,44.2,42.0,47.2,48.4,52.7,41.6,46.1,48.2,38.3,34.8,33.2,34.4,39.4,65.2,45.4,40.6,68.5,81.4,69.1,76.2,66.5,62.1,59.7,70.1,56.8,61.3,69.1,60.2,61.3,62.3,74.2,74.3,72.6,77.8,71.3,73.9,72.3,79.4,74.0,68.8,69.5,71.2,72.8,60.8,48.9,52.1,48.4,50.8,53.2,40.8,32.0,46.7,42.7,42.1,41.9,49.8,50.1,55.0,46.8,45.0,45.2,48.4,56.8,56.1,56.8,43.6,55.3,48.4,40.5,37.5,46.3,41.2,51.7,56.4,44.3,42.0,57.9,53.1,45.3,48.9,45.0,36.5,43.1,34.3,40.7,40.9,37.5,40.8,39.2,39.3,34.0,35.7,34.2,37.3,41.7,36.2,34.7,37.1,34.3,37.1,36.9,32.5,32.0,44.5,43.0,39.2,40.9,47.3,34.4,31.7,33.6,31.1,50.9,49.9,29.7,43.4,36.7,34.4,31.0,29.7,31.9,32.2,33.8,34.9,33.2,35.2,38.1,51.3,50.3,32.1,35.2,31.8,35.3,33.6,34.0,15.3,15.2,10.7,11.0,8.9,10.0,14.6,18.1,19.3,23.7,17.9,16.0,12.5,10.0,8.3,11.8,16.7,14.0,10.5,9.3,10.5,8.6,10.2,9.6,10.9,8.4,9.5,9.7,13.3,9.8,9.9,8.8,9.5,9.4,10.3,11.9,9.6,10.8,13.5,15.5,15.9,16.9,16.7,13.7,17.1,13.6,11.6,11.5,12.8,12.8,13.5,12.6,11.9,11.1,12.1,11.1,11.1,12.0,12.6,14.1,14.3,13.1,18.2,16.3,17.6,20.1,18.7,17.0,16.6,16.1,21.7,25.4,20.9,18.6,20.3,16.7,16.9,17.3,16.3,17.8,16.3,14.3,17.6,16.8,23.3,21.1,16.9,15.7,16.1,16.5,19.7,15.0,13.9,16.9,15.8,14.4,23.2,21.3,19.5,14.5,17.1,20.7,17.0,13.6,16.1,11.4,12.4,10.5,20.6,46.1,42.1,56.5,75.4,120.6,53.5,46.6,56.9,61.5,46.6,47.9,45.4,45.0,43.3,45.7,49.8,48.9,47.7,83.0,87.9,62.0,44.8,56.6,54.3,49.0,87.3,84.6,82.9,68.0,89.1,98.1,59.6,103.6,101.9,98.0,95.7,98.1,61.1,67.8,85.2,99.7,84.5,66.1,87.4,104.0,109.8,110.5,76.6,48.6,51.5,66.8,63.1,63.0,76.9,119.7,101.7,103.1,101.9],"tops":[["NORDLAND",-2239.5],["HORDALAND",-1501.9],["ROGALAND",-509.0],["SHETLAND",-226.0],["CROMER KNOLL",-8.1],["VIKING",0.0],["VESTLAND",2.9]],"km":8.0}]}</script>
+<script type="application/json" id="lbl">{"type": "type well", "axis": "Depth relative to VIKING Gp. top (m)", "sand": "GR < 75 API (low GR)", "datum": "VIKING Gp. top (datum)", "gp": " Gp.", "head": ["Well", "Group", "GR"]}</script>
+<script>
+{
+  const H = JSON.parse(document.getElementById('hero').textContent);
+  const L = JSON.parse(document.getElementById('lbl').textContent);
+  const esc = v => String(v).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  const KNOWN = ['NORDLAND', 'HORDALAND', 'ROGALAND', 'SHETLAND', 'CROMER', 'VIKING', 'VESTLAND', 'HEGRE', 'ZECHSTEIN'];
+  const key = u => { const k = u.split(' ')[0].toUpperCase(); return KNOWN.includes(k) ? k : 'other'; };
+  const fill = u => `var(--u-${key(u)})`;
+  const uname = u => u + L.gp;
+  for (const w of H.wells) { w.tops.sort((a, b) => a[1] - b[1]); w.map = new Map(w.z.map((z, i) => [z, w.gr[i]])); }
+  const unitAt = (w, z) => { let u = ''; for (const [n, d] of w.tops) if (d <= z) u = n; return u; };
+
+  // 圖例：視窗內看得到的地層群，依深度排序
+  const vis = new Map();
+  for (const w of H.wells) w.tops.forEach(([n, d], i) => {
+    const nx = i + 1 < w.tops.length ? w.tops[i + 1][1] : Infinity;
+    if (nx > H.top && d < H.bot) vis.set(n, Math.min(vis.has(n) ? vis.get(n) : Infinity, Math.max(d, H.top)));
+  });
+  const units = [...vis.entries()].sort((a, b) => a[1] - b[1]).map(e => e[0]);
+  document.getElementById('legend').innerHTML =
+    units.map(u => `<li><i style="background:${fill(u)}"></i>${esc(uname(u))}</li>`).join('') +
+    `<li class="sand"><i></i>${esc(L.sand)}</li><li class="dat"><i></i>${esc(L.datum)}</li>`;
+
+  const s = document.getElementById('corr-svg'), box = document.getElementById('corr'), tip = document.getElementById('tip');
+  let G = null, first = true;
+  const draw = () => {
+    const W = s.clientWidth, Ht = s.clientHeight;
+    if (!W || !Ht) return;
+    const n = H.wells.length, narrow = W < 560;
+    const ml = narrow ? 42 : 66, mr = 6, mt = 50, mb = 6;
+    const tw = Math.min(150, (W - ml - mr) / (n * (narrow ? 1.45 : 1.8)));
+    const gap = (W - ml - mr - n * tw) / (n - 1);
+    const y = z => mt + (z - H.top) / (H.bot - H.top) * (Ht - mt - mb);
+    const x0 = i => ml + i * (tw + gap);
+    const gx = (i, g) => x0(i) + Math.max(0, Math.min(150, g)) / 150 * tw;
+    const f = v => v.toFixed(1);
+    let o = `<defs><clipPath id="clip"><rect x="0" y="${mt}" width="${W}" height="${Ht - mt - mb}"/></clipPath></defs>`;
+    const st = narrow ? 200 : 100;
+    for (let z = Math.ceil(H.top / st) * st; z <= H.bot; z += st)
+      o += `<line class="grid" x1="${ml - 4}" x2="${W - mr}" y1="${f(y(z))}" y2="${f(y(z))}"/><text class="tick" x="${ml - 8}" y="${f(y(z) + 4)}" text-anchor="end">${z < 0 ? "\u2212" + -z : z}</text>`;
+    if (!narrow) o += `<text class="tick" text-anchor="middle" transform="translate(14 ${f((mt + Ht) / 2)}) rotate(-90)">${esc(L.axis)}</text>`;
+    H.wells.forEach((w, i) => {
+      w.tops.forEach(([u, d], k) => {
+        const a = Math.max(d, H.top), b = Math.min(k + 1 < w.tops.length ? w.tops[k + 1][1] : H.bot, H.bot);
+        if (b > a) o += `<rect x="${f(x0(i))}" y="${f(y(a))}" width="${f(tw)}" height="${f(y(b) - y(a))}" fill="${fill(u)}"/>`;
+        if (d > H.top && d < H.bot) o += `<line class="topl" x1="${f(x0(i))}" x2="${f(x0(i) + tw)}" y1="${f(y(d))}" y2="${f(y(d))}"/>`;
+      });
+    });
+    for (let i = 0; i < n - 1; i++) {
+      const A = H.wells[i], B = H.wells[i + 1];
+      for (const [u, d] of A.tops) {
+        const e = B.tops.find(t => t[0] === u);
+        if (!e || u === H.datum || d <= H.top || d >= H.bot || e[1] <= H.top || e[1] >= H.bot) continue;
+        o += `<line class="tie" x1="${f(x0(i) + tw)}" y1="${f(y(d))}" x2="${f(x0(i + 1))}" y2="${f(y(e[1]))}"/>`;
+      }
+    }
+    let c = '';
+    H.wells.forEach((w, i) => {
+      const segs = [];
+      let cur = [];
+      w.z.forEach((z, k) => {
+        if (cur.length && z - cur[cur.length - 1][0] > H.step * 2) { segs.push(cur); cur = []; }
+        cur.push([z, w.gr[k]]);
+      });
+      if (cur.length) segs.push(cur);
+      const cx = f(gx(i, H.cut));
+      for (const sg of segs) {
+        const edge = sg.map(([z, g]) => `${f(gx(i, Math.min(g, H.cut)))},${f(y(z))}`).join('L');
+        c += `<path class="sandf" d="M${cx},${f(y(sg[0][0]))}L${edge}L${cx},${f(y(sg[sg.length - 1][0]))}Z"/>`;
+        c += `<path class="gr" d="M${sg.map(([z, g]) => `${f(gx(i, g))},${f(y(z))}`).join('L')}"/>`;
+      }
+    });
+    o += `<g clip-path="url(#clip)"><g class="${first ? 'curves' : ''}">${c}</g></g>`;
+    H.wells.forEach((w, i) => {
+      o += `<rect class="trk" x="${f(x0(i))}" y="${f(y(H.top))}" width="${f(tw)}" height="${f(y(H.bot) - y(H.top))}"/>`;
+      o += `<text class="wname" x="${f(x0(i) + tw / 2)}" y="${mt - 26}" text-anchor="middle">${esc(w.name)}</text>`;
+      if (w.type) o += `<text class="wtype" x="${f(x0(i) + tw / 2)}" y="${mt - 9}" text-anchor="middle">${esc(L.type)}</text>`;
+      if (i > 0 && w.km != null && gap > 52) o += `<text class="km" x="${f(x0(i) - gap / 2)}" y="${mt - 9}" text-anchor="middle">${w.km.toFixed(1)} km</text>`;
+    });
+    o += `<line class="datum" x1="${ml}" x2="${W - mr}" y1="${f(y(0))}" y2="${f(y(0))}"/>`;
+    o += `<line class="hl" id="hl" x1="${ml}" x2="${W - mr}" y1="-20" y2="-20"/>`;
+    s.innerHTML = o;
+    first = false;
+    G = {y, ml, mt, mb, Ht, W, inv: py => H.top + (py - mt) / (Ht - mt - mb) * (H.bot - H.top)};
+  };
+  const ro = new ResizeObserver(draw);
+  ro.observe(box);
+
+  const hide = () => { tip.hidden = true; const hl = document.getElementById('hl'); if (hl) { hl.setAttribute('y1', -20); hl.setAttribute('y2', -20); } };
+  s.addEventListener('pointermove', e => {
+    if (!G) return;
+    const r = s.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+    if (py < G.mt || py > G.Ht - G.mb || px < G.ml - 4) { hide(); return; }
+    const z = Math.round(G.inv(py) / H.step) * H.step;
+    const hl = document.getElementById('hl');
+    hl.setAttribute('y1', G.y(z)); hl.setAttribute('y2', G.y(z));
+    const rows = H.wells.map(w => {
+      const g = w.map.get(z), u = unitAt(w, z);
+      return `<tr><td>${esc(w.name)}</td><td>${u ? esc(uname(u)) : '–'}</td><td>${g == null ? '–' : Math.round(g)}</td></tr>`;
+    }).join('');
+    tip.innerHTML = `<b>${z > 0 ? '+' + z : z < 0 ? '\u2212' + -z : z} m</b><table><tr>${L.head.map(h => `<th>${esc(h)}</th>`).join('')}</tr>${rows}</table>`;
+    tip.hidden = false;
+    const tw = tip.offsetWidth, th = tip.offsetHeight;
+    let left = px + 18;
+    if (left + tw > r.width - 4) left = px - tw - 18;
+    let top = py + 14;
+    if (top + th > r.height - 4) top = py - th - 14;
+    tip.style.left = Math.max(4, left) + 'px';
+    tip.style.top = Math.max(4, top) + 'px';
+  });
+  s.addEventListener('pointerleave', hide);
+
+  // 簡報輪播
+  const sc = document.getElementById('slides'), cnt = document.getElementById('cnt'), items = [...sc.children];
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const idx = () => {
+    if (sc.scrollLeft + sc.clientWidth >= sc.scrollWidth - 4) return items.length - 1;
+    let best = 0;
+    items.forEach((it, i) => { if (Math.abs(it.offsetLeft - sc.scrollLeft) < Math.abs(items[best].offsetLeft - sc.scrollLeft)) best = i; });
+    return best;
+  };
+  const go = d => {
+    const i = Math.max(0, Math.min(items.length - 1, idx() + d));
+    sc.scrollTo({left: items[i].offsetLeft, behavior: calm.matches ? 'auto' : 'smooth'});
+  };
+  document.getElementById('prev').addEventListener('click', () => go(-1));
+  document.getElementById('next').addEventListener('click', () => go(1));
+  sc.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+  });
+  sc.addEventListener('scroll', () => { cnt.textContent = `${idx() + 1} / ${items.length}`; }, {passive: true});
+
+  // 點圖放大
+  const lb = document.getElementById('lb'), lbImg = lb.querySelector('img'), lbCap = lb.querySelector('.lbbar span');
+  document.addEventListener('click', e => {
+    const im = e.target.closest('img[data-zoom]');
+    if (!im) return;
+    lbImg.src = im.currentSrc || im.src;
+    lbImg.alt = im.alt;
+    lbCap.textContent = im.alt;
+    try { lb.showModal(); } catch (err) { lb.setAttribute('open', ''); }
+  });
+  lb.addEventListener('click', e => { if (e.target === lb || e.target.closest('button')) lb.close(); });
+}
+</script>
+</body>
+</html>

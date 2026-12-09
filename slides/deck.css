@@ -1,0 +1,180 @@
+/* 投影片版面：畫布固定 1920×1080，deck.js 依視窗等比縮放 */
+:root {
+  --navy: #1f2a44;        /* 深色頁背景（和儀表板標題列同色） */
+  --paper: #f6f4ee;       /* 淺色頁背景 */
+  --card: #fcfbf8;        /* 卡片、圖表底色 */
+  --line: #e4e0d6;
+  --ink: #1f2933;         /* 主文字 */
+  --ink-2: #556070;       /* 次要文字 */
+  --ink-inv: #f3f1ea;     /* 深色頁文字 */
+  --ink-inv-2: #b9c3d6;
+  --accent: #2563eb;      /* 強調（和儀表板同一個藍） */
+  --sand: #e9b949;        /* 深色頁的強調（砂岩黃） */
+  --hl: #e8efff;          /* 表格選定列 */
+  --font: "Microsoft JhengHei UI", "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Segoe UI", Arial, sans-serif;
+}
+html:lang(en) { --font: "Segoe UI", -apple-system, "Helvetica Neue", Arial, sans-serif; }   /* 英文版：拉丁字型優先 */
+
+html, body { margin: 0; height: 100%; overflow: hidden; background: #101624; font-family: var(--font); }
+#stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+
+/* ---------------------------------------------------------------- 頁 */
+.slide {
+  position: absolute; inset: 0; box-sizing: border-box; padding: 84px 120px 112px;
+  display: flex; flex-direction: column; gap: 28px;
+  background: var(--paper); color: var(--ink);
+  opacity: 0; visibility: hidden; transition: opacity .35s ease, visibility .35s;
+}
+.slide.active { opacity: 1; visibility: visible; }
+.slide.dark { background: var(--navy); color: var(--ink-inv); }
+
+.eyebrow { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: .06em; color: var(--accent); }
+.dark .eyebrow { color: var(--sand); }
+h1 { margin: 0; font-size: 150px; line-height: 1.05; font-weight: 700; letter-spacing: .02em; }
+h2 { margin: -12px 0 4px; font-size: 56px; line-height: 1.2; font-weight: 700; }
+h3 { margin: 0 0 8px; font-size: 30px; line-height: 1.3; font-weight: 700; }
+p { margin: 0; }
+.h1-sub { font-size: 60px; font-weight: 700; color: var(--ink-inv); }
+.lead { font-size: 34px; line-height: 1.55; color: var(--ink-2); }
+.dark .lead { color: var(--ink-inv-2); }
+.statement { font-size: 44px; line-height: 1.5; font-weight: 700; max-width: 1500px; }
+.body { font-size: 28px; line-height: 1.6; color: var(--ink); }
+.body.small, .card p, .callout p { font-size: 26px; line-height: 1.6; }
+.note { font-size: 24px; line-height: 1.55; color: var(--ink-2); }
+.note.inline { margin-left: 8px; }
+.mini-title { font-size: 26px; font-weight: 700; color: var(--ink-2); }
+.dark .mini-title { color: var(--sand); }
+.formula { font-size: 28px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+
+/* ---------------------------------------------------------------- 封面 */
+.cover { justify-content: center; gap: 24px; padding-left: 160px; }
+.cover .lead { margin-top: 12px; }
+.stats { display: flex; gap: 0; margin-top: 48px; }
+.stat { display: flex; flex-direction: column; gap: 6px; padding: 8px 56px 8px 0; margin-right: 56px; border-right: 2px solid #34456b; }
+.stat:last-child { border-right: none; }
+.stat b { font-size: 64px; line-height: 1.1; color: var(--sand); font-variant-numeric: tabular-nums; }
+.stat span { font-size: 26px; color: var(--ink-inv-2); }
+.hint { position: absolute; left: 160px; bottom: 72px; font-size: 24px; color: var(--ink-inv-2); }
+
+/* ---------------------------------------------------------------- 版面 */
+.row { display: flex; gap: 40px; flex: 1; min-height: 0; }
+.col { display: flex; flex-direction: column; gap: 22px; min-height: 0; }
+.grow { flex: 1; min-width: 0; min-height: 0; }
+.w-460 { width: 460px; flex: none; } .w-500 { width: 500px; flex: none; } .w-520 { width: 520px; flex: none; }
+.w-560 { width: 560px; flex: none; } .w-600 { width: 600px; flex: none; } .w-620 { width: 620px; flex: none; }
+.w-700 { width: 700px; flex: none; } .w-760 { width: 760px; flex: none; } .w-860 { width: 860px; flex: none; }
+
+.cards { display: grid; gap: 28px; }
+.cards.three { grid-template-columns: repeat(3, 1fr); }
+.cards.three:not(.tight) { margin-top: auto; margin-bottom: auto; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 26px 30px; }
+.cards.tight .card { padding: 20px 26px; }
+.callout { background: var(--card); border-left: 6px solid var(--accent); border-radius: 8px; padding: 22px 28px; }
+.callout-title { font-size: 28px !important; font-weight: 700; margin-bottom: 6px !important; }
+.chain { font-size: 30px !important; font-weight: 700; line-height: 1.5; color: var(--accent); }
+
+.chart { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.chart .static-fig { display: block; width: 100%; height: 100%; object-fit: contain; background: #fff; }   /* 地圖讀不到海岸線時的預先畫好的圖 */
+
+.bignums { display: flex; flex-direction: column; gap: 20px; }
+.bignums div { display: flex; align-items: baseline; gap: 18px; }
+.bignums b { font-size: 72px; line-height: 1.1; color: var(--accent); font-variant-numeric: tabular-nums; }
+.bignums span { font-size: 28px; color: var(--ink-2); }
+.bignums.one div { flex-direction: column; align-items: flex-start; gap: 4px; }
+.bignums.one b { font-size: 72px; }
+.row.mid { align-items: center; }
+.tbl.big { font-size: 28px; }
+.tbl.big td, .tbl.big th { padding: 18px 16px; white-space: nowrap; }
+
+ol.rules { margin: 0; padding-left: 40px; font-size: 28px; line-height: 1.7; }
+ul.pairs { margin: 0; padding-left: 30px; font-size: 28px; line-height: 1.7; font-variant-numeric: tabular-nums; }
+
+/* ---------------------------------------------------------------- 表格 */
+.tbl { border-collapse: collapse; width: 100%; font-size: 26px; font-variant-numeric: tabular-nums; }
+.tbl th { text-align: left; font-weight: 700; color: var(--ink-2); padding: 12px 16px; border-bottom: 2px solid var(--line); }
+.tbl td { padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.tbl.num td:not(:first-child), .tbl.num th:not(:first-child) { text-align: right; }
+.tbl.compact td, .tbl.compact th { padding: 6px 16px; }
+.tbl tr.hl td { background: var(--hl); font-weight: 700; }
+.tbl td:last-child:empty { padding: 0; }
+.tbl.areas { font-size: 24px; }                     /* 分區表：區名前的圓點＝地圖上的顏色 */
+.tbl.areas th { line-height: 1.2; vertical-align: bottom; }
+.tbl.areas td { white-space: nowrap; }
+.tbl .sw { display: inline-block; width: 16px; height: 16px; border-radius: 50%; margin-right: 10px; vertical-align: -1px; }
+
+/* ---------------------------------------------------------------- 流程卡（可點） */
+.flow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; flex: 1; min-height: 0; }
+.flow-step {
+  all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; gap: 12px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 30px 34px;
+  transition: border-color .2s, box-shadow .2s, transform .2s;
+}
+.flow-step:hover, .flow-step:focus-visible { border-color: var(--accent); box-shadow: 0 6px 18px rgba(37, 99, 235, .14); transform: translateY(-2px); }
+.flow-no { font-size: 56px; line-height: 1; color: var(--accent); }
+.flow-title { font-size: 36px; font-weight: 700; color: var(--ink); }
+.flow-desc { font-size: 26px; line-height: 1.55; color: var(--ink-2); flex: 1; }
+.flow-mod { font-size: 22px; color: var(--ink-2); font-family: Consolas, "Courier New", monospace; }
+
+/* ---------------------------------------------------------------- DTW 步驟條 */
+.strip { display: flex; align-items: stretch; gap: 16px; }
+.strip div { flex: 1; display: flex; gap: 16px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 20px; }
+.strip b { font-size: 40px; color: var(--accent); }
+.strip span { font-size: 24px; line-height: 1.45; }
+.strip .arrow { flex: none; align-self: center; width: 0; height: 0; border-left: 16px solid #a3acb9; border-top: 12px solid transparent; border-bottom: 12px solid transparent; }
+
+/* ---------------------------------------------------------------- 控制項 */
+.controls { display: flex; align-items: center; gap: 36px; font-size: 26px; color: var(--ink-2); flex-wrap: wrap; }
+.controls label { display: flex; align-items: center; gap: 12px; }
+.select { font: inherit; font-size: 26px; color: var(--ink); background: var(--card); border: 1px solid #c9c3b6; border-radius: 8px; padding: 6px 12px; }
+.range input { width: 320px; accent-color: var(--accent); }
+.range output { min-width: 110px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.seg { display: inline-flex; border: 1px solid #c9c3b6; border-radius: 10px; overflow: hidden; }
+.seg button { font: inherit; font-size: 24px; border: none; background: var(--card); color: var(--ink-2); padding: 10px 22px; cursor: pointer; }
+.seg button + button { border-left: 1px solid #c9c3b6; }
+.seg button.on { background: var(--accent); color: #fff; font-weight: 700; }
+
+/* ---------------------------------------------------------------- 圖例清單 */
+.legend-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 24px; line-height: 1.4; }
+.legend-list li { display: flex; align-items: center; gap: 14px; }
+.sw { flex: none; width: 30px; height: 18px; border-radius: 3px; }
+.sw.dash { height: 0; border-top: 3px dashed; border-radius: 0; }
+.sw.line { height: 0; border-top: 3px solid #5b4a3a; border-radius: 0; }
+.files { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 24px;
+         font-size: 22px; line-height: 1.6; color: var(--ink-2); font-family: Consolas, "Courier New", monospace; }
+
+/* ---------------------------------------------------------------- 結語 */
+.takeaways { margin: 16px 0 0; padding-left: 64px; display: flex; flex-direction: column; gap: 30px; font-size: 46px; line-height: 1.45; }
+.takeaways li::marker { color: var(--sand); font-weight: 700; }
+.exercise { margin-top: auto; border: 1px solid #34456b; border-radius: 14px; padding: 26px 32px; }
+.exercise p:last-child { font-size: 28px; line-height: 1.6; color: var(--ink-inv-2); margin-top: 8px; }
+
+/* 按一下才出現（→ 鍵） */
+.step { opacity: 0; transform: translateY(14px); transition: opacity .35s ease, transform .35s ease; }
+.step.shown { opacity: 1; transform: none; }
+
+/* ---------------------------------------------------------------- 頁尾 */
+.foot { position: absolute; left: 120px; right: 120px; bottom: 44px; display: flex; justify-content: space-between; font-size: 22px; color: var(--ink-2); }
+.dark .foot { color: var(--ink-inv-2); }
+
+/* ---------------------------------------------------------------- 導覽列、進度、目錄（在畫布外，不縮放） */
+#progress { position: fixed; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(255, 255, 255, .08); z-index: 5; }
+#progress div { height: 100%; width: 0; background: var(--accent); transition: width .3s ease; }
+#nav {
+  position: fixed; right: 16px; top: 14px; z-index: 6; display: flex; align-items: center; gap: 6px;
+  background: rgba(16, 22, 36, .78); border-radius: 10px; padding: 6px 8px; opacity: 0; transition: opacity .25s;
+  font-family: var(--font); color: #e5e9f2; font-size: 14px;
+}
+#nav:hover, body.mouse #nav { opacity: 1; }
+#nav button, #nav a { font: inherit; color: inherit; background: transparent; border: none; border-radius: 6px; padding: 6px 10px; cursor: pointer; text-decoration: none; }
+#nav button:hover, #nav a:hover { background: rgba(255, 255, 255, .12); }
+#nav-prev, #nav-next { font-size: 20px; line-height: 1; }
+#nav-count { min-width: 64px; text-align: center; font-variant-numeric: tabular-nums; }
+#toc { position: fixed; inset: 0; z-index: 10; background: rgba(10, 14, 24, .72); display: flex; align-items: center; justify-content: center; font-family: var(--font); }
+#toc[hidden] { display: none; }
+.toc-box { background: #fcfbf8; border-radius: 14px; padding: 24px 32px; max-height: 80vh; overflow: auto; min-width: 420px; }
+.toc-head { font-size: 18px; font-weight: 700; color: #556070; margin-bottom: 8px; }
+#toc-list { margin: 0; padding-left: 28px; columns: 2; column-gap: 40px; }
+#toc-list li { font-size: 18px; line-height: 2; color: #556070; }
+#toc-list button { all: unset; cursor: pointer; color: #1f2933; }
+#toc-list button:hover { color: var(--accent); text-decoration: underline; }
+#toc-list li.cur button { color: var(--accent); font-weight: 700; }

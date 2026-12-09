@@ -1,0 +1,27 @@
+# 資料：train.csv 約 268 MB，超過 GitHub 單檔 100 MB 上限；請從 FORCE 2020 儲存庫下載
+train.csv
+train.zip
+
+# 可重新產生的大檔（根目錄的簡報與 docs/ 裡的網站版相同）
+/FORCE2020_*.html
+lith_xgb.json
+iframe_figures/
+output/
+
+# 備份與暫存
+*.before_*.ipynb
+*.backup.ipynb
+.ipynb_checkpoints/
+__pycache__/
+*.pyc
+
+# 建置產物：執行 build_*.py 重新產生（網站版在 docs/）
+paper_figures/
+portfolio/index_*.html
+portfolio/hero.json
+
+# 早期練習與舊版筆記本（只留在本機）
+實作.ipynb
+dashboard_v2.ipynb
+FORCE2020_well_correlation_tutorial.ipynb
+FORCE2020_correlation_dashboard.ipynb
